@@ -1,0 +1,2048 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0B1120" />
+  <title>OmniZhour-Studio — AI Video Agent PWA</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            midnight: '#0B1120',
+            surface: '#111827',
+            card: '#162032',
+            borderline: '#24324B',
+            ice: '#38BDF8',
+            iceDark: '#0284C7',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #0B1120;
+      color: #F1F5F9;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .safe-pb { padding-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px)); }
+    .glass { background: rgba(17, 24, 39, 0.85); backdrop-filter: blur(12px); }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    .fade-in { animation: fadeIn 0.2s ease-out; }
+    @keyframes pulseBar { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
+    .pulse-bar { animation: pulseBar 1.6s ease-in-out infinite; }
+    details.acc-group > summary { list-style: none; }
+    details.acc-group > summary::-webkit-details-marker { display: none; }
+    details.acc-group[open] .acc-chevron { transform: rotate(180deg); }
+    .acc-chevron { transition: transform 0.2s ease; }
+  </style>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+</head>
+<body class="min-h-screen bg-midnight text-slate-100 flex flex-col">
+  <!-- Gate-First Login Overlay (ZHour Studio Pattern) -->
+  <div id="login-gate" class="fixed inset-0 z-50 bg-midnight flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-surface border border-borderline rounded-2xl p-6 shadow-2xl shadow-black/60 space-y-5 fade-in">
+      <div class="flex flex-col items-center text-center gap-2">
+        <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-sky-400 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/25">
+          <i data-lucide="clapperboard" class="w-6 h-6 text-white"></i>
+        </div>
+        <div>
+          <h1 class="text-lg font-bold tracking-tight">OmniZhour-Studio</h1>
+          <p class="text-xs text-slate-400 mt-0.5">AI Video Agent • T2V / I2V / R2V</p>
+        </div>
+      </div>
+
+      <form id="login-form" class="space-y-3">
+        <div>
+          <label for="input-login-email" class="block text-[11px] font-medium text-slate-300 mb-1.5">Admin Login Gmail</label>
+          <input id="input-login-email" type="email" autocomplete="off" placeholder="Masukkan alamat Gmail..." class="w-full bg-card border border-borderline rounded-xl px-3.5 py-2.5 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-sky-400" />
+        </div>
+        <p id="login-error" class="hidden text-[11px] text-rose-400 bg-rose-500/10 border border-rose-500/30 rounded-lg px-3 py-2"></p>
+        <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-500 hover:from-sky-400 hover:to-indigo-400 text-white font-semibold text-xs shadow-lg shadow-sky-500/20 transition">
+          Masuk
+        </button>
+      </form>
+
+      <div class="relative flex items-center justify-center">
+        <div class="border-t border-borderline w-full"></div>
+        <span class="bg-surface px-2.5 text-[10px] text-slate-500 absolute">atau</span>
+      </div>
+
+      <button id="btn-login-guest" type="button" class="w-full py-2.5 px-4 rounded-xl bg-card border border-borderline hover:border-slate-500 text-slate-200 font-medium text-xs transition flex items-center justify-center gap-1.5">
+        <i data-lucide="user" class="w-3.5 h-3.5 text-slate-400"></i>
+        Masuk sebagai Tamu
+      </button>
+      <p class="text-[10px] text-slate-500 text-center leading-relaxed">
+        Mode Tamu hanya menjalankan antrean <strong>SIMULASI</strong>. Mode <strong>★ Admin</strong> mengaktifkan render <strong>LIVE</strong>.
+      </p>
+    </div>
+  </div>
+
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 glass border-b border-borderline">
+    <div class="max-w-4xl mx-auto px-4 h-14 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-sky-400 to-indigo-600 flex items-center justify-center shrink-0 shadow-lg shadow-sky-500/20">
+          <i data-lucide="clapperboard" class="w-4 h-4 text-white"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm font-bold tracking-tight truncate">OmniZhour-Studio</h1>
+          <p class="text-[11px] text-slate-400 leading-none truncate">AI Video Agent • T2V / I2V / R2V</p>
+        </div>
+      </div>
+
+      <!-- Desktop Nav -->
+      <nav class="hidden sm:flex items-center gap-1 bg-midnight/70 p-1 rounded-xl border border-borderline">
+        <button data-tab="studio" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Studio
+        </button>
+        <button data-tab="jobs" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition">
+          <i data-lucide="layers" class="w-3.5 h-3.5"></i> Antrean
+          <span id="badge-jobs-desktop" class="px-1.5 py-0.5 text-[10px] rounded-full bg-sky-500/20 text-sky-300">0</span>
+        </button>
+        <button data-tab="settings" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition">
+          <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i> Pengaturan
+        </button>
+        <button data-tab="setup" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition">
+          <i data-lucide="book-open" class="w-3.5 h-3.5"></i> Setup
+        </button>
+      </nav>
+
+      <!-- Role Badge + Provider Pill + Logout -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <span id="header-role-badge" class="text-[10px] font-semibold px-2 py-1 rounded-full bg-slate-700/50 text-slate-300 border border-borderline">Tamu</span>
+        <button id="btn-provider-quick" class="hidden md:flex text-[11px] font-medium px-2.5 py-1 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30 items-center gap-1.5 hover:bg-sky-500/25 transition">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+          <span id="header-provider-label">Omni 1.2 Flash</span>
+        </button>
+        <button id="btn-logout" title="Keluar / Ganti Akun" class="p-1.5 rounded-lg bg-card border border-borderline text-slate-400 hover:text-rose-400 hover:border-rose-500/40 transition">
+          <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-4xl w-full mx-auto px-4 pt-4 safe-pb sm:pb-10">
+
+    <!-- ==================== TAB 1: STUDIO ==================== -->
+    <section id="view-studio" class="tab-view space-y-4 fade-in">
+
+      <!-- Mode Selector -->
+      <div class="bg-surface border border-borderline rounded-2xl p-3">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-semibold text-slate-300">Mode Generasi Video</span>
+          <span id="mode-limit-hint" class="text-[11px] text-slate-400">Tanpa gambar referensi</span>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <button data-mode="t2v" class="mode-btn p-2.5 rounded-xl border text-left transition">
+            <div class="flex items-center gap-1.5 text-xs font-semibold mb-0.5">
+              <i data-lucide="type" class="w-3.5 h-3.5"></i> T2V
+            </div>
+            <p class="text-[10px] text-slate-400 leading-tight">Text to Video</p>
+          </button>
+          <button data-mode="i2v" class="mode-btn p-2.5 rounded-xl border text-left transition">
+            <div class="flex items-center gap-1.5 text-xs font-semibold mb-0.5">
+              <i data-lucide="image" class="w-3.5 h-3.5"></i> I2V
+            </div>
+            <p class="text-[10px] text-slate-400 leading-tight">1 First Frame</p>
+          </button>
+          <button data-mode="r2v" class="mode-btn p-2.5 rounded-xl border text-left transition">
+            <div class="flex items-center gap-1.5 text-xs font-semibold mb-0.5">
+              <i data-lucide="images" class="w-3.5 h-3.5"></i> R2V
+            </div>
+            <p class="text-[10px] text-slate-400 leading-tight">Maks. 6 Referensi</p>
+          </button>
+        </div>
+      </div>
+
+      <!-- Provider & Spec Grid -->
+      <div class="bg-surface border border-borderline rounded-2xl p-4 space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="select-provider" class="block text-xs font-medium text-slate-300 mb-1.5">Engine / Provider</label>
+            <select id="select-provider" class="w-full bg-card border border-borderline rounded-xl px-3 py-2.5 text-xs font-medium focus:outline-none focus:border-sky-400">
+              <option value="gemini_omni">Google API — gemini-omni-1.2-flash (Rekomendasi)</option>
+              <option value="vertex_veo">Vertex AI — Veo 3.1 GA (Enterprise)</option>
+              <option value="comfy_wan22">Colab Self-Hosted — ComfyUI + Wan 2.2</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1.5">Rasio Aspek</label>
+            <div class="grid grid-cols-2 gap-2">
+              <button data-ratio="9:16" class="ratio-btn py-2 rounded-xl border text-xs font-medium flex items-center justify-center gap-1.5 transition">
+                <i data-lucide="smartphone" class="w-3.5 h-3.5"></i> 9:16 Portrait
+              </button>
+              <button data-ratio="16:9" class="ratio-btn py-2 rounded-xl border text-xs font-medium flex items-center justify-center gap-1.5 transition">
+                <i data-lucide="monitor" class="w-3.5 h-3.5"></i> 16:9 Landscape
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label for="range-duration" class="text-xs font-medium text-slate-300">Durasi Video</label>
+              <span id="label-duration" class="text-xs font-semibold text-sky-400">8 detik</span>
+            </div>
+            <input id="range-duration" type="range" min="3" max="15" value="8" class="w-full accent-sky-400 cursor-pointer" />
+            <div id="duration-note" class="flex justify-between text-[10px] text-slate-400 mt-0.5">
+              <span>3s</span>
+              <span>Omni: 3–15s | Wan 2.2: ±5s (81 frame)</span>
+              <span>15s</span>
+            </div>
+          </div>
+          <div>
+            <label for="select-res" class="block text-xs font-medium text-slate-300 mb-1.5">Resolusi Output</label>
+            <select id="select-res" class="w-full bg-card border border-borderline rounded-xl px-3 py-2 text-xs font-medium focus:outline-none focus:border-sky-400">
+              <option value="360p">360p (Draft cepat)</option>
+              <option value="720p" selected>720p (Default HD)</option>
+              <option value="1080p">1080p (Full HD)</option>
+              <option value="4k">4K (Khusus Gemini Omni / Veo GA)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Reference Image Uploader (Shown in I2V / R2V) -->
+      <div id="ref-section" class="hidden bg-surface border border-borderline rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
+              <i data-lucide="image-plus" class="w-4 h-4 text-sky-400"></i>
+              Gambar Referensi <span id="ref-count-badge" class="text-[11px] font-normal text-slate-400">(0/6)</span>
+            </h2>
+            <p class="text-[11px] text-slate-400">Otomatis dikompres sisi klien (maks. 1024px JPEG 80%) agar hemat kuota HP.</p>
+          </div>
+          <button id="btn-clear-refs" class="hidden text-[11px] text-rose-400 hover:text-rose-300 px-2 py-1 rounded-lg border border-rose-500/30">
+            Hapus semua
+          </button>
+        </div>
+
+        <label class="block border-2 border-dashed border-borderline hover:border-sky-400/60 bg-card/50 rounded-xl p-4 text-center cursor-pointer transition">
+          <input id="input-ref-files" type="file" accept="image/*" multiple class="hidden" />
+          <i data-lucide="upload-cloud" class="w-6 h-6 text-sky-400 mx-auto mb-1.5"></i>
+          <p class="text-xs font-medium text-slate-200">Pilih foto dari Galeri HP</p>
+          <p class="text-[11px] text-slate-400 mt-0.5">Mendukung PNG, JPG, WebP</p>
+        </label>
+
+        <div id="ref-preview-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
+      </div>
+
+      <!-- AI Prompt Director -->
+      <div class="bg-surface border border-borderline rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
+            <i data-lucide="wand-2" class="w-4 h-4 text-sky-400"></i>
+            Prompt Director (Ide Indonesia → Prompt Inggris)
+          </h2>
+          <button id="btn-build-prompt" class="text-[11px] font-semibold px-3 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 transition flex items-center gap-1.5 shrink-0">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Susun Prompt
+          </button>
+        </div>
+
+        <textarea id="input-idea" rows="3" placeholder="Contoh: Pria Jawa berusia 35 tahun berjalan waspada melewati koridor apartemen Jakarta yang berkabut saat senja, memegang senter taktis, langkah kaki bergema..." class="w-full bg-card border border-borderline rounded-xl p-3 text-xs leading-relaxed focus:outline-none focus:border-sky-400 placeholder:text-slate-500"></textarea>
+
+        <!-- All Detailed Director Dropdowns (Collapsible Accordion) -->
+        <div class="space-y-2 pt-1">
+          <div class="flex items-center justify-between px-0.5">
+            <span class="text-[11px] text-slate-400">Ketuk kategori untuk membuka / melipat</span>
+            <div class="flex gap-1.5">
+              <button id="btn-acc-expand" type="button" class="text-[10px] font-medium px-2 py-1 rounded-lg bg-card border border-borderline text-sky-300 hover:border-sky-400 transition">Buka Semua</button>
+              <button id="btn-acc-collapse" type="button" class="text-[10px] font-medium px-2 py-1 rounded-lg bg-card border border-borderline text-slate-300 hover:border-slate-500 transition">Lipat Semua</button>
+            </div>
+          </div>
+
+          <!-- Group 1: Sinematografi -->
+          <details class="acc-group bg-card/60 border border-borderline rounded-xl overflow-hidden" open>
+            <summary class="px-3 py-2.5 flex items-center justify-between gap-2 cursor-pointer select-none hover:bg-card transition">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="text-[11px] font-semibold text-sky-300 flex items-center gap-1.5 shrink-0">
+                  <i data-lucide="camera" class="w-3.5 h-3.5"></i> 1. Sinematografi
+                </span>
+                <span id="acc-badge-1" class="text-[10px] text-slate-400 truncate">5 aspek</span>
+              </div>
+              <i data-lucide="chevron-down" class="acc-chevron w-4 h-4 text-slate-400 shrink-0"></i>
+            </summary>
+            <div class="px-3 pb-3 pt-1 border-t border-borderline/60 grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div>
+                <label for="preset-style" class="block text-[10px] text-slate-400 mb-1">Gaya Visual (Style)</label>
+                <select id="preset-style" class="director-sel w-full bg-midnight border border-borderline rounded-lg px-2.5 py-2 text-[11px] focus:outline-none focus:border-sky-400">
+                  <option value="cinematic photorealistic 35mm film" data-id="Sinematik fotorealistis film 35mm">Cinematic 35mm — Fotorealistis</option>
+                  <option value="dark post-apocalyptic gritty realism" data-id="Realisme gelap pasca-apokaliptik">Dark Survival — Gritty Realism</option>
+                  <option value="clean minimalist commercial product studio" data-id="Studio produk komersial minimalis bersih">Produk Minimalis — Komersial</option>
+                  <option value="3D isometric stylized animation" data-id="Animasi 3D isometrik bergaya">3D Isometrik — Stylized</option>
+                  <option value="lo-fi 2D atmospheric anime" data-id="Anime 2D atmosferik lo-fi">Lo-fi 2D Anime</option>
+                  <option value="hyper-detailed CGI VFX cinematic" data-id="CGI VFX sinematik sangat detail">CGI / VFX Sinematik</option>
+                </select>
+              </div>
+              <div>
+                <label for="preset-framing" class="block text-[10px] text-slate-400 mb-1">Framing / Shot Size</label>
+                <select id="preset-framing" class="director-sel w-full bg-midnight border border-borderline rounded-lg px-2.5 py-2 text-[11px] focus:outline-none focus:border-sky-400">
+                  <option value="medium close-up shot (MCU)" data-id="Medium Close-Up (dada ke atas)">Medium Close-Up (MCU) — Dada ke atas</option>
+                  <option value="extreme close-up macro shot (ECU)" data-id="Extreme Close-Up (detail wajah/objek)">Extreme Close-Up (ECU) — Detail</option>
+                  <option value="close-up portrait shot (CU)" data-id="Close-Up (wajah penuh)">Close-Up (CU) — Wajah penuh</option>
+                  <option value="medium wide shot (MWS)" data-id="Medium Wide (lutut ke atas + lingkungan)">Medium Wide (MWS) — Subjek & ruang</option>
+                  <option value="wide establishing shot (WS)" data-id="Wide Shot (menampilkan skala lokasi)">Wide Shot (WS) — Establishing</option>
+                  <option value="over-the-shoulder shot (OTS)" data-id="Over-the-Shoulder (dari balik bahu)">Over-the-Shoulder (OTS)</option>
+                </select>
+              </div>
+              <div>
+                <label for="preset-lens" class="block text-[10px] text-slate-400 mb-1">Lensa & Depth of Field</label>
+                <select id="preset-lens" class="director-sel w-full bg-midnight border border-borderline rounded-lg px-2.5 py-2 text-[11px] focus:outline-none focus:border-sky-400">
+                  <option value="35mm anamorphic lens, shallow depth of field" data-id="Lensa anamorphic 35mm, bokeh tipis">35mm Anamorphic — Bokeh sinematik</option>
+                  <option value="50mm prime lens, natural perspective" data-id="Lensa prime 50mm, perspektif natural">50mm Prime — Perspektif natural</option>
+                  <option value="85mm telephoto lens, creamy blurred background" data-id="Lensa tele 85mm, latar belakang blur lembut">85mm Telephoto — Fokus potret</option>
+                  <option value="24mm wide-angle lens, deep focus" data-id="Lensa wide 24mm, fokus dalam">24mm Wide — Fokus luas</option>
+                  <option value="macro 100mm lens, ultra-sharp texture" data-id="Lensa makro 100mm, tekstur tajam">100mm Macro — Detail produk</option>
+                </select>
+              </div>
+              <div>
+                <label for="preset-camera" class="block text-[10px] text-slate-400 mb-1">Gerakan Kamera (Movement)</label>
+                <select id="preset-camera" class="director-sel w-full bg-midnight border border-borderline rounded-lg px-2.5 py-2 text-[11px] focus:outline-none focus:border-sky-400">
+                  <option value="slow dolly-in tracking shot" data-id="Dolly-in perlahan mendekati subjek">Slow Dolly-In — Maju perlahan</option>
+                  <option value="slow dolly-out reveal shot" data-id="Dolly-out perlahan membuka lokasi">Slow Dolly-Out — Mundur/reveal</option>
+                  <option value="handheld tracking shot with subtle organic shake" data-id="Kamera handheld mengikuti subjek dengan goyangan halus">Handheld Tracking — Goyang halus</option>
+                  <option value="smooth orbital drone sweep" data-id="Drone mengorbit mulus mengelilingi subjek">Orbital Drone — Mengorbit</option>
+                  <option value="locked tripod static shot" data-id="Statis di tripod tanpa goyangan">Static Tripod — Diam/stabil</option>
+                  <option value="whip pan left-to-right dynamic transition" data-id="Pan cepat dari kiri ke kanan">Whip Pan — Dinamis cepat</option>
+                  <option value="slow tilt-up heroic reveal" data-id="Tilt-up perlahan dari bawah ke atas">Tilt-Up — Reveal heroik</option>
+                </select>
+              </div>
+              <div class="sm:col-span-2">
+                <label for="preset-angle" class="block text-[10px] text-slate-400 mb-1">Sudut Kamera (Angle)</label>
+                <select id="preset-angle" class="director-sel w-full bg-midnight border border-borderline rounded-lg px-2.5 py-2 text-[11px] focus:outline-none focus:border-sky-400">
+                  <option value="eye-level camera angle" data-id="Sejajar mata (eye-level)">Eye-Level — Sejajar mata</option>
+                  <option value="low-angle dramatic hero perspective" data-id="Low-angle dramatis dari bawah (heroik)">Low-Angle — Dramatis/kuat</option>
+                  <option value="high-angle vulnerable perspective" data-id="High-angle dari atas">High-Angle — Dari atas</option>
+                  <option value="top-down bird's-eye view" data-id="Tegak lurus dari atas (bird's-eye)">Top-Down — Bird's-eye</option>
+                  <option value="Dutch angle slightly tilted for tension" data-id="Sudut miring (Dutch angle) untuk ketegangan">Dutch Angle — Tegang/miring</option>
+                </select>
+              </div>
+            </div>
+          </details>
+
+          <!-- Group 2: Karakter & Akting -->
+          <details class="acc-group bg-card/60 border border-borderline rounded-xl overflow-hidden">
+            <summary class="px-3 py-2.5 flex items-center justify-between gap-2 cursor-pointer select-none hover:bg-card transition">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="text-[11px] font-semibold text-indigo-300 flex items-center gap-1.5 shrink-0">
+                  <i data-lucide="user-check" class="w-3.5 h-3.5"></i> 2. Karakter & Akting
+                </span>
+                <span id="acc-badge-2" class="text-[10px] text-slate-400 truncate">4 aspek</span>
+              </div>
+              <i data-lucide="chevron-down" class="acc-chevron w-4 h-4 text-slate-400 shrink-0"></i>
+            </summary>
+            <div class="px-3 pb-3 pt-1 border-t border-borderline/60 grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div>
+                <label for="preset-char" class="block text-[10px] text-slate-400 mb-1">Usia & Etnis / Subjek</label>
+                <select id="preset-char" class="director-sel w-full bg-midnight border border-borderline rounded-lg px-2.5 py-2 text-[11px] focus:outline-none focus:border-sky-400">
+                  <option value="no specific character focus (environment or product only)" data-id="Tanpa karakter (fokus lokasi/produk)">Tanpa Karakter — Lokasi/Produk</option>
+                  <option value="35-year-old Indonesian Javanese man, sawo matang skin" data-id="Pria Jawa Indonesia 35 tahun, kulit sawo matang">Pria Indonesia (35 th, Jawa)</option>
+                  <option value="young Indonesian woman in her mid-20s" data-id="Wanita Indonesia usia 20-an">Wanita Indonesia (20-an)</option>
+                  <option value="elderly Southeast Asian local resident" data-id="Warga lokal lansia Asia Tenggara">Lansia Asia Tenggara</option>
+                  <option value="futuristic robotic mecha character" data-id="Karakter robot/mecha futuristik">Robot / Mecha Futuristik</option>
+                  <option value="match exact subject identity from uploaded reference images" data-id="Ikuti identitas persis dari foto referensi">Sesuai Foto Referensi (R2V)</option>
+                </select>
+              </div>
+              <div>
+                <label for="preset-expression" class="block text-[10px] text-slate-400 mb-1">Ekspresi & Emosi</label>
+                <select id="preset-expression" class="director-sel w-full bg-midnight border border-borderline rounded-lg px-2.5 py-2 text-[11px] focus:outline-none focus:border-sky-400">
+                  <option value="alert, focused, tense micro-expression" data-id="Waspada, fokus, ekspresi tegang">Waspada & Tegang</option>
+                  <option value="calm, determined, stoic gaze" data-id="Tenang, tegas, tatapan mantap">Tenang & Determinasi</option>
+                  <option value="shocked, wide-eyed, fearful reaction" data-id="Terkejut, mata membelalak, takut">Terkejut & Cemas</option>
+                  <option value="warm natural smile, confident posture" data-id="Senyum hangat natural, percaya diri">Senyum Hangat / Promosi</option>
+                  <option value="exhausted, weathered, solemn emotion" data-id="Lelah, muram, penuh beban">Lelah & Muram</option>
+                  <option value="neutral expression (product/object scene)" data-id="Netral (adegan non-karakter)">Netral / Tanpa Ekspresi</option>
+                </select>
+              </div>
+              <div>
+                <label for="preset-outfit" class="block text-[10px] text-slate-400 mb-1">Pakaian & Properti</label>
+                <select id="preset-outfit" class="director-sel w-full bg-midnight border border-borderline rounded-lg px-2.5 py-2 text-[11px] focus:outline-none focus:border-sky-400">
+                  <option value="preserve exact wardrobe and props from reference images" data-id="Pertahankan pakaian & properti sesuai referensi">Sesuai Referensi (Continuity)</option>
+                  <option value="rugged dark tactical survivor gear, backpack, flashlight" data-id="Perlengkapan survivor taktis gelap, ransel, senter">Taktis Survivor + Ransel</option>
+                  <option value="casual modern Indonesian streetwear" data-id="Pakaian kasual streetwear Indonesia modern">Kasual Modern</option>
+                  <option value="neat Indonesian office/service uniform" data-id="Seragam kerja/kantor rapi">Seragam Kerja Rapi</option>
+                  <option value="clean studio product prop without human hands" data-id="Properti produk studio bersih">Produk Studio (Tanpa Orang)</option>
+                </select>
+              </div>
+              <div>
+                <label for="preset-action" class="block text-[10px] text-slate-400 mb-1">Aksi & Tempo Gerak</label>
+                <select id="preset-action" class="director-sel w-full bg-midnight border border-borderline rounded-lg px-2.5 py-2 text-[11px] focus:outline-none focus:border-sky-400">
+                  <option value="slow cautious walking, deliberate pacing" data-id="Berjalan pelan waspada, tempo lambat">Berjalan Waspada (Lambat)</option>
+                  <option value="subtle breathing, gentle head turn, slow-motion feel" data-id="Napas halus, menoleh pelan, nuansa slow-mo">Slow Motion / Halus</option>
+                  <option value="fast urgent sprint, high-energy action tempo" data-id="Berlari cepat mendesak, tempo aksi tinggi">Berlari / Aksi Cepat</option>
+                  <option value="smooth product rotation and light sweep" data-id="Rotasi produk halus dengan sapuan cahaya">Rotasi Produk Halus</option>
+                  <option value="minimal subtle ambient movement only" data-id="Gerak ambien sangat halus (hampir diam)">Gerak Halus Minimal</option>
+                </select>
+              </div>
+            </div>
+          </details>
+
+          <!-- Group 3: Atmosfer & Lokasi -->
+          <details class="acc-group bg-card/60 border border-borderline rounded-xl overflow-hidden">
+            <summary class="px-3 py-2.5 flex items-center justify-between gap-2 cursor-pointer select-none hover:bg-card transition">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="text-[11px] font-semibold text-amber-300 flex items-center gap-1.5 shrink-0">
+                  <i data-lucide="sun-medium" class="w-3.5 h-3.5"></i> 3. Atmosfer & Lokasi
+                </span>
+                <span id="acc-badge-3" class="text-[10px] text-slate-400 truncate">5 aspek</span>
+              </div>
+              <i data-lucide="chevron-down" class="acc-chevron w-4 h-4 text-slate-400 shrink-0"></i>
+            </summary>
+            <div class="px-3 pb-3 pt-1 border-t border-borderline/60 grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div>
+                <label for="preset-location" class="block text-[10px] text-slate-400 mb-1">Setting / Lokasi</label>
+                <select id="preset-location" class="director-sel w-full bg-midnight border border-borderline rounded-lg px-2.5 py-2 text-[11px] focus:outline-none focus:border-sky-400">
+                  <option value="abandoned concrete Jakarta apartment corridor" data-id="Koridor apartemen beton Jakarta terbengkalai">Koridor Apartemen Jakarta</option>
+                  <option value="overgrown futuristic Jakarta street near Bundaran HI" data-id="Jalanan Jakarta futuristik ditumbuhi tanaman">Jalanan Jakarta / Bundaran HI</option>
+                  <option value="dark underground transit station with flickering lights" data-id="Stasiun bawah tanah gelap berlampu berkedip">Stasiun Bawah Tanah</option>
+                  <option value="clean minimalist studio pedestal with ample copy space" data-id="Podium studio minimalis dengan ruang teks luas">Studio Produk (Copy Space)</option>
+                  <option value="solid pure chroma key green screen background #00FF00" data-id="Latar hijau chroma key #00FF00 polos">Green Screen #00FF00</option>
+                  <option value="modern cozy Indonesian cafe interior" data-id="Interior kafe Indonesia modern dan nyaman">Interior Kafe Modern</option>
+                </select>
+              </div>
+              <div>
+                <label for="preset-time" class="block text-[10px] text-slate-400 mb-1">Waktu (Time of Day)</label>
+                <select id="preset-time" class="director-sel w-full bg-midnight border border-borderline rounded-lg px-2.5 py-2 text-[11px] focus:outline-none focus:border-sky-400">
+                  <option value="blue hour dusk" data-id="Senja biru (blue hour)">Blue Hour / Senja Biru</option>
+                  <option value="golden hour late afternoon" data-id="Sore emas (golden hour)">Golden Hour / Sore Emas</option>
+                  <option value="deep midnight night" data-id="Tengah malam gelap">Tengah Malam</option>
+                  <option value="bright soft morning daylight" data-id="Pagi hari cerah lembut">Pagi Cerah Lembut</option>
+                  <option value="overcast flat midday" data-id="Siang mendung merata">Siang Mendung</option>
+                  <option value="timeless controlled studio lighting" data-id="Pencahayaan studio terkontrol">Studio Terkontrol</option>
+                </select>
+              </div>
+              <div>
+                <label for="preset-weather" class="block text-[10px] text-slate-400 mb-1">Cuaca & Efek Atmosfer</label>
+                <select id="preset-weather" class="director-sel w-full bg-midnight border border-borderline rounded-lg px-2.5 py-2 text-[11px] focus:outline-none focus:border-sky-400">
+                  <option value="thick drifting volumetric fog and dust motes" data-id="Kabut volumetrik tebal dan partikel debu">Kabut Tebal & Debu</option>
+                  <option value="heavy tropical rain with wet reflective surfaces" data-id="Hujan tropis deras, permukaan basah memantul">Hujan Deras & Basah</option>
+                  <option value="clear crisp air with light haze" data-id="Udara jernih dengan kabut tipis">Jernih / Haze Tipis</option>
+                  <option value="smoky atmospheric ash particles floating" data-id="Asap dan partikel abu melayang">Asap & Abu Melayang</option>
+                  <option value="clean dry studio air, zero haze" data-id="Udara studio bersih tanpa kabut">Bersih (Studio)</option>
+                </select>
+              </div>
+              <div>
+                <label for="preset-light" class="block text-[10px] text-slate-400 mb-1">Pencahayaan (Lighting)</label>
+                <select id="preset-light" class="director-sel w-full bg-midnight border border-borderline rounded-lg px-2.5 py-2 text-[11px] focus:outline-none focus:border-sky-400">
+                  <option value="moody blue-hour volumetric fog lighting" data-id="Cahaya kabut biru senja yang dramatis">Kabut Biru Dramatis</option>
+                  <option value="warm golden hour rim lighting" data-id="Rim light hangat golden hour">Golden Hour Rim Light</option>
+                  <option value="soft diffused daylight, high clarity" data-id="Cahaya siang difus lembut dan jernih">Soft Daylight</option>
+                  <option value="harsh chiaroscuro flashlight beams in darkness" data-id="Sinar senter kontras tajam dalam gelap">Chiaroscuro / Senter</option>
+                  <option value="pure even chroma lighting without shadows on #00FF00" data-id="Cahaya rata bersih untuk green screen #00FF00">Green Screen Flat Light</option>
+                </select>
+              </div>
+              <div class="sm:col-span-2">
+                <label for="preset-grading" class="block text-[10px] text-slate-400 mb-1">Color Grading & Mood</label>
+                <select id="preset-grading" class="director-sel w-full bg-midnight border border-borderline rounded-lg px-2.5 py-2 text-[11px] focus:outline-none focus:border-sky-400">
+                  <option value="ice blue and midnight navy desaturated cinematic grade" data-id="Grading biru es & midnight navy rendah saturasi">Ice Blue & Midnight Navy</option>
+                  <option value="teal and orange blockbuster film grading" data-id="Grading film teal and orange">Teal & Orange Film</option>
+                  <option value="warm natural pastel tones, airy minimal mood" data-id="Nada pastel hangat natural, mood bersih">Warm Pastel Minimalis</option>
+                  <option value="high-contrast gritty monochrome desaturated" data-id="Kontras tinggi gritty desaturasi">Gritty Desaturated</option>
+                  <option value="vibrant true-to-life commercial colors" data-id="Warna komersial hidup akurat">Vibrant Komersial</option>
+                </select>
+              </div>
+            </div>
+          </details>
+
+          <!-- Group 4: Audio & Output Teknis -->
+          <details class="acc-group bg-card/60 border border-borderline rounded-xl overflow-hidden">
+            <summary class="px-3 py-2.5 flex items-center justify-between gap-2 cursor-pointer select-none hover:bg-card transition">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="text-[11px] font-semibold text-emerald-300 flex items-center gap-1.5 shrink-0">
+                  <i data-lucide="volume-2" class="w-3.5 h-3.5"></i> 4. Audio & Output Teknis
+                </span>
+                <span id="acc-badge-4" class="text-[10px] text-slate-400 truncate">4 aspek</span>
+              </div>
+              <i data-lucide="chevron-down" class="acc-chevron w-4 h-4 text-slate-400 shrink-0"></i>
+            </summary>
+            <div class="px-3 pb-3 pt-1 border-t border-borderline/60 grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div>
+                <label for="preset-vo" class="block text-[10px] text-slate-400 mb-1">Bahasa VO / Dialog</label>
+                <select id="preset-vo" class="director-sel w-full bg-midnight border border-borderline rounded-lg px-2.5 py-2 text-[11px] focus:outline-none focus:border-sky-400">
+                  <option value="no dialogue, no voiceover" data-id="Tanpa dialog / tanpa VO">Tanpa Dialog / No VO</option>
+                  <option value="natural Indonesian whispered narration" data-id="Narasi bisikan bahasa Indonesia natural">VO Indonesia (Bisikan)</option>
+                  <option value="calm cinematic Indonesian voiceover" data-id="VO sinematik bahasa Indonesia tenang">VO Indonesia (Sinematik)</option>
+                  <option value="energetic Indonesian commercial voiceover" data-id="VO promosi bahasa Indonesia energik">VO Indonesia (Promosi)</option>
+                  <option value="English cinematic narrator voiceover" data-id="VO narator sinematik bahasa Inggris">VO English (Sinematik)</option>
+                </select>
+              </div>
+              <div>
+                <label for="preset-audio" class="block text-[10px] text-slate-400 mb-1">SFX & Ambience</label>
+                <select id="preset-audio" class="director-sel w-full bg-midnight border border-borderline rounded-lg px-2.5 py-2 text-[11px] focus:outline-none focus:border-sky-400">
+                  <option value="ambient footsteps, distant wind, subtle low tension" data-id="Langkah kaki, angin jauh, ambien tegang">Ambience + Langkah Kaki</option>
+                  <option value="distant rain, metallic creaks, deep room echo" data-id="Hujan jauh, derit logam, gema ruangan">Hujan & Gema Logam</option>
+                  <option value="crisp product foley and clean studio tone" data-id="Foley produk tajam dan ruang studio bersih">Foley Produk Bersih</option>
+                  <option value="clean ambient room tone only, no extra SFX" data-id="Suara ruangan alami saja">Room Tone Halus</option>
+                  <option value="silent video, zero audio" data-id="Video hening tanpa audio">Hening / Mute</option>
+                </select>
+              </div>
+              <div>
+                <label for="preset-music" class="block text-[10px] text-slate-400 mb-1">Musik Latar (Score)</label>
+                <select id="preset-music" class="director-sel w-full bg-midnight border border-borderline rounded-lg px-2.5 py-2 text-[11px] focus:outline-none focus:border-sky-400">
+                  <option value="no background music" data-id="Tanpa musik latar">Tanpa Musik (Murni SFX)</option>
+                  <option value="deep atmospheric sub-bass drone and faint clock ticks" data-id="Drone sub-bass dalam & detak jam halus">Sub-Bass + Detak Jam</option>
+                  <option value="tense cinematic orchestral strings build-up" data-id="String orkestra sinematik tegang">Orkestra Tegang</option>
+                  <option value="soft minimal ambient piano" data-id="Piano ambien minimalis lembut">Piano Ambien Lembut</option>
+                  <option value="upbeat modern minimal electronic pulse" data-id="Beat elektronik minimal modern">Minimal Elektronik</option>
+                </select>
+              </div>
+              <div>
+                <label for="preset-tech" class="block text-[10px] text-slate-400 mb-1">FPS & Single-Shot Lock</label>
+                <select id="preset-tech" class="director-sel w-full bg-midnight border border-borderline rounded-lg px-2.5 py-2 text-[11px] focus:outline-none focus:border-sky-400">
+                  <option value="24fps, single continuous unbroken shot, no scene cuts" data-id="24fps, 1 shot utuh tanpa cut">24fps — Single Shot (No Cut)</option>
+                  <option value="30fps, smooth motion, single continuous shot" data-id="30fps, gerak mulus, 1 shot utuh">30fps — Smooth Single Shot</option>
+                  <option value="24fps, cinematic multi-beat pacing, natural motion" data-id="24fps, ritme sinematik natural">24fps — Multi-Beat Sinematik</option>
+                  <option value="24fps, clean commercial loopable motion" data-id="24fps, gerak bersih cocok untuk loop">24fps — Loop Produk</option>
+                </select>
+              </div>
+            </div>
+          </details>
+
+        </div>
+
+        <!-- Dual-Language Output -->
+        <div class="pt-1 space-y-2.5">
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label for="output-summary-id" class="text-[11px] font-medium text-amber-200">Ringkasan Indonesia (Kontrol Kreatif)</label>
+              <button id="btn-copy-id" class="text-[11px] text-amber-300 hover:text-amber-200 flex items-center gap-1">
+                <i data-lucide="copy" class="w-3 h-3"></i> Salin ID
+              </button>
+            </div>
+            <textarea id="output-summary-id" rows="3" placeholder="Ringkasan bahasa Indonesia otomatis muncul saat Anda memilih dropdown atau klik 'Susun Prompt'..." class="w-full bg-midnight border border-amber-500/30 rounded-xl p-3 text-xs text-amber-50/95 leading-relaxed focus:outline-none focus:border-amber-400"></textarea>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label for="output-prompt-en" class="text-[11px] font-medium text-slate-300">Final Prompt Teknis (Bahasa Inggris — Siap Kirim API)</label>
+              <div class="flex gap-2">
+                <button id="btn-copy-prompt" class="text-[11px] text-sky-400 hover:text-sky-300 flex items-center gap-1">
+                  <i data-lucide="copy" class="w-3 h-3"></i> Salin EN
+                </button>
+                <button id="btn-copy-json" class="text-[11px] text-emerald-400 hover:text-emerald-300 flex items-center gap-1">
+                  <i data-lucide="braces" class="w-3 h-3"></i> Salin JSON
+                </button>
+              </div>
+            </div>
+            <textarea id="output-prompt-en" rows="4" placeholder="Klik 'Susun Prompt' atau ubah dropdown untuk menghasilkan prompt teknis bahasa Inggris..." class="w-full bg-midnight border border-borderline rounded-xl p-3 text-xs font-mono text-sky-100 leading-relaxed focus:outline-none focus:border-sky-400"></textarea>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label for="input-negative" class="block text-[11px] text-slate-400 mb-1">Negative Prompt</label>
+            <input id="input-negative" type="text" value="blurry, distorted face, extra limbs, watermark, text overlay, flicker, low quality" class="w-full bg-midnight border border-borderline rounded-xl px-3 py-2 text-[11px] focus:outline-none focus:border-sky-400" />
+          </div>
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label for="select-seed" class="text-[11px] text-slate-400">Seed (Kontrol Konsistensi)</label>
+              <span id="seed-active-badge" class="text-[10px] font-mono text-sky-400">Lock: 206501</span>
+            </div>
+            <div class="flex gap-1.5">
+              <select id="select-seed" class="flex-1 min-w-0 bg-midnight border border-borderline rounded-xl px-2.5 py-2 text-[11px] focus:outline-none focus:border-sky-400">
+                <optgroup label="Mode Utama">
+                  <option value="206501" selected>🔒 Kunci Seed Tetap (Default: 206501)</option>
+                  <option value="__RANDOM__">🎲 Acak Otomatis (Random tiap generate)</option>
+                  <option value="__LAST__">🕘 Pakai Seed Terakhir Digunakan</option>
+                  <option value="__CUSTOM__">✍️ Tulis Manual Angka Seed...</option>
+                </optgroup>
+                <optgroup label="Preset Konsistensi Project">
+                  <option value="206501">206501 — Konsistensi Scene Utama</option>
+                  <option value="206502">206502 — Konsistensi Karakter A (Close-Up)</option>
+                  <option value="206503">206503 — Konsistensi Karakter B</option>
+                  <option value="440912">440912 — Produk Minimalis (Clean Studio)</option>
+                  <option value="778810">778810 — Aksi Cepat & VFX Sinematik</option>
+                  <option value="991204">991204 — Variasi Eksplorasi Angle</option>
+                </optgroup>
+                <optgroup id="seed-history-group" label="Riwayat Seed Terakhir (maks. 10)"></optgroup>
+              </select>
+              <button id="btn-seed-roll" type="button" title="Generate angka seed acak baru" class="px-2.5 py-2 rounded-xl bg-card border border-borderline hover:border-sky-400 text-sky-300 text-xs flex items-center justify-center shrink-0 transition">
+                <i data-lucide="dices" class="w-4 h-4"></i>
+              </button>
+            </div>
+            <input id="input-seed-custom" type="number" min="0" placeholder="Ketik angka seed (mis. 123456)..." class="hidden mt-1.5 w-full bg-midnight border border-sky-400/50 rounded-lg px-2.5 py-1.5 text-[11px] font-mono text-sky-100 placeholder:text-slate-500 focus:outline-none focus:border-sky-300" />
+          </div>
+        </div>
+
+        <!-- Unified JSON Payload Preview Toggle -->
+        <details class="bg-midnight/80 border border-borderline rounded-xl">
+          <summary class="px-3 py-2 text-[11px] font-medium text-slate-300 cursor-pointer select-none flex items-center justify-between">
+            <span>Lihat Payload JSON Terpadu</span>
+            <span class="text-slate-500 font-mono">v1.0 schema</span>
+          </summary>
+          <pre id="json-preview" class="px-3 pb-3 text-[11px] font-mono text-emerald-300 overflow-x-auto max-h-52"></pre>
+        </details>
+
+        <!-- Primary Action -->
+        <div class="flex flex-col sm:flex-row gap-2 pt-1">
+          <button id="btn-submit-job" class="flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-500 hover:from-sky-400 hover:to-indigo-400 text-white font-semibold text-xs shadow-lg shadow-sky-500/20 flex items-center justify-center gap-2 transition">
+            <i data-lucide="send" class="w-4 h-4"></i>
+            Kirim ke Antrean Render
+          </button>
+        </div>
+        <p class="text-[11px] text-slate-400 text-center">
+          Dalam mode preview, job disimpan sebagai simulasi asinkron lokal. Setelah di-deploy ke HTTPS dengan proxy/tunnel URL, tombol ini mengirim request asli.
+        </p>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: ANTREAN (JOBS) ==================== -->
+    <section id="view-jobs" class="tab-view hidden space-y-4 fade-in">
+      <div class="bg-surface border border-borderline rounded-2xl p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-sm font-semibold">Antrean & Riwayat Render</h2>
+            <p class="text-[11px] text-slate-400">Tersimpan di browser agar status tetap aman saat aplikasi HP ditutup.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btn-export-jobs" class="text-[11px] px-2.5 py-1.5 rounded-lg border border-borderline hover:border-sky-400 text-slate-300 flex items-center gap-1">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i> Export JSON
+            </button>
+            <button id="btn-clear-done" class="text-[11px] px-2.5 py-1.5 rounded-lg border border-rose-500/30 hover:bg-rose-500/10 text-rose-400">
+              Bersihkan Selesai
+            </button>
+          </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-2">
+          <button data-filter="all" class="job-filter-btn px-3 py-1 rounded-full text-[11px] font-medium border transition shrink-0">Semua</button>
+          <button data-filter="processing" class="job-filter-btn px-3 py-1 rounded-full text-[11px] font-medium border transition shrink-0">Berjalan</button>
+          <button data-filter="completed" class="job-filter-btn px-3 py-1 rounded-full text-[11px] font-medium border transition shrink-0">Selesai</button>
+          <button data-filter="failed" class="job-filter-btn px-3 py-1 rounded-full text-[11px] font-medium border transition shrink-0">Gagal</button>
+        </div>
+
+        <div id="jobs-list" class="space-y-2.5 mt-2"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: PENGATURAN ==================== -->
+    <section id="view-settings" class="tab-view hidden space-y-4 fade-in">
+
+      <!-- Warning Banner -->
+      <div class="bg-amber-500/10 border border-amber-500/30 rounded-2xl p-3.5 flex gap-2.5">
+        <i data-lucide="shield-alert" class="w-5 h-5 text-amber-400 shrink-0 mt-0.5"></i>
+        <div class="text-xs leading-relaxed text-amber-100/90">
+          <p class="font-semibold text-amber-300">Standar 3 Protokol — Pengingat Kritis</p>
+          <p class="mt-0.5 text-[11px]">Jangan gunakan <code class="bg-black/30 px-1 rounded">veo-3.1-*-preview</code> (shutdown 22 Okt 2026) dan jangan simpan API Key Google langsung di dalam kode APK. Gunakan HTTPS Serverless Proxy.</p>
+        </div>
+      </div>
+
+      <!-- Jalur A: Google API -->
+      <div class="bg-surface border border-borderline rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-semibold flex items-center gap-1.5">
+            <i data-lucide="cloud" class="w-4 h-4 text-sky-400"></i>
+            Jalur A — Google API Proxy (Gemini Omni 1.2 Flash)
+          </h2>
+          <button id="btn-ping-google" class="text-[11px] px-2.5 py-1 rounded-lg bg-sky-500/15 text-sky-300 border border-sky-500/30 hover:bg-sky-500/25">
+            Test Ping
+          </button>
+        </div>
+        <div>
+          <label for="cfg-google-proxy" class="block text-[11px] text-slate-400 mb-1">URL Proxy HTTPS (Cloudflare Worker / Vercel / Apps Script)</label>
+          <input id="cfg-google-proxy" type="url" placeholder="https://omni-proxy.username.workers.dev" class="w-full bg-card border border-borderline rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-sky-400" />
+        </div>
+        <div>
+          <label for="cfg-google-model" class="block text-[11px] text-slate-400 mb-1">Model ID</label>
+          <input id="cfg-google-model" type="text" value="gemini-omni-1.2-flash" class="w-full bg-card border border-borderline rounded-xl px-3 py-2 text-xs font-mono focus:outline-none focus:border-sky-400" />
+        </div>
+        <div id="ping-google-result" class="hidden text-[11px] rounded-lg px-3 py-2"></div>
+      </div>
+
+      <!-- Jalur B: Colab + Wan 2.2 -->
+      <div class="bg-surface border border-borderline rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-semibold flex items-center gap-1.5">
+            <i data-lucide="cpu" class="w-4 h-4 text-emerald-400"></i>
+            Jalur B — ComfyUI + Wan 2.2 (Google Colab Tunnel)
+          </h2>
+          <button id="btn-ping-comfy" class="text-[11px] px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/25">
+            Test Ping
+          </button>
+        </div>
+        <div>
+          <label for="cfg-comfy-url" class="block text-[11px] text-slate-400 mb-1">Cloudflare Tunnel URL (ganti tiap sesi Colab baru)</label>
+          <input id="cfg-comfy-url" type="url" placeholder="https://random-id.trycloudflare.com" class="w-full bg-card border border-borderline rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-sky-400" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="cfg-wan-variant" class="block text-[11px] text-slate-400 mb-1">Varian Model di T4 Colab</label>
+            <select id="cfg-wan-variant" class="w-full bg-card border border-borderline rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-sky-400">
+              <option value="wan22_5b">Wan 2.2 5B (8 GB VRAM, cepat)</option>
+              <option value="wan22_14b_q4">Wan 2.2 14B GGUF Q4 (--lowvram)</option>
+            </select>
+          </div>
+          <div>
+            <label for="cfg-comfy-token" class="block text-[11px] text-slate-400 mb-1">Bearer Token Opsional (Proxy)</label>
+            <input id="cfg-comfy-token" type="password" placeholder="••••••••" class="w-full bg-card border border-borderline rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-sky-400" />
+          </div>
+        </div>
+        <div>
+          <label for="cfg-comfy-workflow" class="block text-[11px] text-slate-400 mb-1">Workflow JSON ComfyUI (API Format — Opsional untuk Live Render)</label>
+          <textarea id="cfg-comfy-workflow" rows="2" placeholder='Tempel hasil "Save (API Format)" dari ComfyUI jika ingin kirim langsung ke /prompt...' class="w-full bg-card border border-borderline rounded-xl px-3 py-2 text-[10px] font-mono focus:outline-none focus:border-sky-400"></textarea>
+        </div>
+        <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+          <input id="cfg-auto-fallback" type="checkbox" checked class="accent-sky-400 w-4 h-4 rounded" />
+          Auto-fallback ke antrean simulasi jika URL belum diisi / offline
+        </label>
+        <div id="ping-comfy-result" class="hidden text-[11px] rounded-lg px-3 py-2"></div>
+      </div>
+
+      <!-- Save / Reset -->
+      <div class="flex flex-wrap gap-2">
+        <button id="btn-save-settings" class="flex-1 py-2.5 px-4 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs transition">
+          Simpan Pengaturan
+        </button>
+        <button id="btn-reset-app" class="py-2.5 px-4 rounded-xl border border-rose-500/40 text-rose-400 hover:bg-rose-500/10 text-xs font-medium transition">
+          Reset Lokal
+        </button>
+      </div>
+
+      <!-- Deploy Note -->
+      <div class="bg-card/60 border border-borderline rounded-2xl p-4 text-[11px] text-slate-300 space-y-1.5">
+        <p class="font-semibold text-slate-100">Cara Pasang ke HP Android (APK):</p>
+        <ol class="list-decimal list-inside space-y-1 text-slate-400">
+          <li>Download paket <code class="text-sky-300">OmniZhour-Studio-pwa.zip</code> yang disertakan, lalu drag-and-drop ke <strong>Netlify</strong> (HTTPS).</li>
+          <li>Buka URL Netlify di Chrome Android → ketuk menu → <em>Add to Home screen</em>, atau package jadi APK lewat <strong>PWABuilder</strong>.</li>
+          <li>Update UI cukup drag-and-drop ulang ke Netlify (tanpa rebuild APK).</li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: PANDUAN & SETUP ==================== -->
+    <section id="view-setup" class="tab-view hidden space-y-4 fade-in">
+      <div class="bg-surface border border-borderline rounded-2xl p-4 space-y-2">
+        <h2 class="text-sm font-semibold flex items-center gap-2">
+          <i data-lucide="rocket" class="w-4 h-4 text-sky-400"></i>
+          Panduan & Setup Dua Dapur Video
+        </h2>
+        <p class="text-[11px] text-slate-400 leading-relaxed">
+          Anda bisa memakai salah satu atau keduanya langsung dari pilihan <strong>Engine / Provider</strong> di tab Studio. Unduh atau salin file setup di bawah ini dari HP Android Anda.
+        </p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+          <div class="bg-card border border-borderline rounded-xl p-3 flex items-center justify-between gap-2">
+            <div>
+              <p class="text-[11px] font-semibold text-sky-300">Jalur A — Google API Proxy</p>
+              <p id="setup-status-google" class="text-[10px] text-slate-400">Belum dikonfigurasi</p>
+            </div>
+            <button data-goto-settings="1" class="text-[10px] px-2.5 py-1 rounded-lg bg-sky-500/15 text-sky-300 border border-sky-500/30 hover:bg-sky-500/25">Isi URL</button>
+          </div>
+          <div class="bg-card border border-borderline rounded-xl p-3 flex items-center justify-between gap-2">
+            <div>
+              <p class="text-[11px] font-semibold text-emerald-300">Jalur B — Colab Wan 2.2</p>
+              <p id="setup-status-comfy" class="text-[10px] text-slate-400">Belum dikonfigurasi</p>
+            </div>
+            <button data-goto-settings="1" class="text-[10px] px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/25">Isi URL</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Setup Card: Cloudflare Worker Proxy -->
+      <div class="bg-surface border border-borderline rounded-2xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-xs font-semibold text-sky-300 flex items-center gap-1.5">
+            <i data-lucide="shield-check" class="w-4 h-4"></i>
+            1. Cloudflare Worker Proxy (API Google)
+          </h3>
+          <div class="flex gap-1.5">
+            <button id="btn-copy-worker" type="button" class="text-[11px] px-2.5 py-1.5 rounded-lg bg-sky-500/15 text-sky-300 border border-sky-500/30 hover:bg-sky-500/25 flex items-center gap-1">
+              <i data-lucide="copy" class="w-3 h-3"></i> Salin Kode
+            </button>
+            <button id="btn-dl-worker" type="button" class="text-[11px] px-2.5 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold flex items-center gap-1">
+              <i data-lucide="download" class="w-3 h-3"></i> Unduh .js
+            </button>
+          </div>
+        </div>
+        <ol class="list-decimal list-inside text-[11px] text-slate-300 space-y-1 leading-relaxed">
+          <li>Buka <strong>dash.cloudflare.com</strong> → <em>Workers &amp; Pages</em> → <em>Create Worker</em>.</li>
+          <li>Tempel kode Worker ini lalu tekan <strong>Deploy</strong>.</li>
+          <li>Di <em>Settings → Variables and Secrets</em>, tambahkan Secret <code class="text-sky-300">GEMINI_API_KEY</code> (dari Google AI Studio) dan Variable <code class="text-sky-300">ALLOWED_ORIGIN</code> (URL Netlify Anda).</li>
+          <li>Salin URL Worker (<code class="text-slate-400">https://...workers.dev</code>) ke tab <strong>Pengaturan</strong> lalu tekan <strong>Test Ping</strong>.</li>
+        </ol>
+        <details class="bg-midnight/80 border border-borderline rounded-xl">
+          <summary class="px-3 py-2 text-[11px] text-slate-300 cursor-pointer select-none">Lihat isi kode Cloudflare Worker</summary>
+          <pre id="preview-worker-code" class="px-3 pb-3 text-[10px] font-mono text-sky-200 overflow-x-auto max-h-56"></pre>
+        </details>
+      </div>
+
+      <!-- Setup Card: Google Colab Wan 2.2 -->
+      <div class="bg-surface border border-borderline rounded-2xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-xs font-semibold text-emerald-300 flex items-center gap-1.5">
+            <i data-lucide="cpu" class="w-4 h-4"></i>
+            2. Notebook Google Colab (Wan 2.2 Gratis)
+          </h3>
+          <div class="flex gap-1.5">
+            <button id="btn-copy-colab" type="button" class="text-[11px] px-2.5 py-1.5 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/25 flex items-center gap-1">
+              <i data-lucide="copy" class="w-3 h-3"></i> Salin .ipynb
+            </button>
+            <button id="btn-dl-colab" type="button" class="text-[11px] px-2.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold flex items-center gap-1">
+              <i data-lucide="download" class="w-3 h-3"></i> Unduh .ipynb
+            </button>
+          </div>
+        </div>
+        <ol class="list-decimal list-inside text-[11px] text-slate-300 space-y-1 leading-relaxed">
+          <li>Unduh file <code class="text-emerald-300">omniwan_colab_wan22.ipynb</code> di atas, lalu unggah ke <strong>colab.research.google.com</strong>.</li>
+          <li>Ubah runtime ke <strong>T4 GPU</strong> (<em>Runtime → Change runtime type</em>).</li>
+          <li>Jalankan Sel 1 sampai Sel 4 berurutan.</li>
+          <li>Salin URL berakhiran <code class="text-emerald-300">.trycloudflare.com</code> yang muncul ke tab <strong>Pengaturan → Cloudflare Tunnel URL</strong>, lalu tekan <strong>Test Ping</strong>.</li>
+        </ol>
+        <p class="text-[10px] text-amber-300/90 bg-amber-500/10 border border-amber-500/25 rounded-lg px-3 py-2">
+          Catatan: URL Cloudflare Tunnel Colab berubah setiap kali sesi Colab di-restart. Di GPU T4 gratis, pilih <strong>Wan 2.2 5B</strong> atau <strong>14B GGUF Q4</strong> agar tidak kehabisan VRAM.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="sm:hidden fixed bottom-0 left-0 right-0 z-30 glass border-t border-borderline px-2 py-2 flex justify-around items-center">
+    <button data-tab="studio" class="tab-btn-mob flex flex-col items-center gap-0.5 px-4 py-1 rounded-xl text-[11px] font-medium">
+      <i data-lucide="sparkles" class="w-4 h-4"></i>
+      <span>Studio</span>
+    </button>
+    <button data-tab="jobs" class="tab-btn-mob relative flex flex-col items-center gap-0.5 px-4 py-1 rounded-xl text-[11px] font-medium">
+      <i data-lucide="layers" class="w-4 h-4"></i>
+      <span>Antrean</span>
+      <span id="badge-jobs-mob" class="absolute -top-0.5 right-2 px-1.5 py-0.2 text-[9px] rounded-full bg-sky-500 text-slate-950 font-bold">0</span>
+    </button>
+    <button data-tab="settings" class="tab-btn-mob flex flex-col items-center gap-0.5 px-4 py-1 rounded-xl text-[11px] font-medium">
+      <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+      <span>Pengaturan</span>
+    </button>
+    <button data-tab="setup" class="tab-btn-mob flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[11px] font-medium">
+      <i data-lucide="book-open" class="w-4 h-4"></i>
+      <span>Setup</span>
+    </button>
+  </nav>
+
+  <!-- Job Detail Modal -->
+  <div id="modal-detail" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-surface border border-borderline w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl max-h-[85vh] overflow-y-auto p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-semibold">Detail Payload Job</h3>
+        <button id="btn-close-modal" class="p-1 rounded-lg hover:bg-card text-slate-400">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <pre id="modal-json-body" class="bg-midnight border border-borderline rounded-xl p-3 text-[11px] font-mono text-emerald-300 overflow-x-auto"></pre>
+      <div class="flex gap-2">
+        <button id="btn-modal-copy" class="flex-1 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs">Salin JSON</button>
+        <button id="btn-modal-close2" class="py-2 px-4 rounded-xl border border-borderline text-xs">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-slate-800 border border-sky-400/40 text-slate-100 text-xs px-4 py-2.5 rounded-xl shadow-xl max-w-[90vw] text-center fade-in"></div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'omnizhour_studio_v1_state';
+
+      const defaultState = {
+        authRole: null,
+        activeTab: 'studio',
+        mode: 't2v',
+        provider: 'gemini_omni',
+        aspectRatio: '9:16',
+        duration: 8,
+        resolution: '720p',
+        refImages: [], // { id, name, dataUrl, origKB, compKB }
+        jobFilter: 'all',
+        directorSelections: {},
+        directorCustom: {},
+        seedSelection: '206501',
+        seedCustom: '',
+        seedHistory: [206501],
+        settings: {
+          googleProxyUrl: '',
+          googleModel: 'gemini-omni-1.2-flash',
+          comfyUrl: '',
+          wanVariant: 'wan22_5b',
+          comfyToken: '',
+          comfyWorkflow: '',
+          autoFallback: true
+        },
+        jobs: [
+          {
+            id: 'job_demo_01',
+            createdAt: new Date(Date.now() - 1000 * 60 * 14).toISOString(),
+            status: 'completed',
+            progress: 100,
+            mode: 'r2v',
+            provider: 'gemini_omni',
+            aspectRatio: '9:16',
+            duration: 8,
+            resolution: '720p',
+            promptEn: 'Cinematic 35mm photorealistic, slow dolly-in tracking shot of a cautious survivor walking through a foggy Jakarta apartment corridor at blue hour holding a tactical flashlight, moody blue-hour volumetric fog lighting, ambient footsteps, distant wind, subtle low sub-bass.',
+            negativePrompt: 'blurry, distorted face, extra limbs, watermark, text overlay',
+            seed: 206501,
+            refCount: 2,
+            note: 'Contoh job selesai (simulasi UI).'
+          }
+        ]
+      };
+
+      let state = loadState();
+      let toastTimer = null;
+      let pollTimer = null;
+      let modalPayloadText = '';
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return structuredClone(defaultState);
+          const parsed = JSON.parse(raw);
+          return {
+            ...structuredClone(defaultState),
+            ...parsed,
+            settings: { ...defaultState.settings, ...(parsed.settings || {}) },
+            jobs: Array.isArray(parsed.jobs) ? parsed.jobs : defaultState.jobs,
+            refImages: Array.isArray(parsed.refImages) ? parsed.refImages : [],
+            directorSelections: parsed.directorSelections && typeof parsed.directorSelections === 'object' ? parsed.directorSelections : {},
+            directorCustom: parsed.directorCustom && typeof parsed.directorCustom === 'object' ? parsed.directorCustom : {},
+            seedSelection: parsed.seedSelection || '206501',
+            seedCustom: parsed.seedCustom || '',
+            seedHistory: Array.isArray(parsed.seedHistory) && parsed.seedHistory.length ? parsed.seedHistory.slice(0, 10) : [206501]
+          };
+        } catch (e) {
+          return structuredClone(defaultState);
+        }
+      }
+
+      function saveState() {
+        try {
+          const toSave = { ...state, refImages: state.refImages.slice(0, 6) };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(toSave));
+        } catch (e) {
+          // Quota exceeded or sandboxed localStorage: continue in memory
+        }
+      }
+
+      function showToast(msg, isError = false) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.className = 'fixed top-16 left-1/2 -translate-x-1/2 z-50 text-xs px-4 py-2.5 rounded-xl shadow-xl max-w-[90vw] text-center fade-in ' +
+          (isError ? 'bg-rose-950 border border-rose-500/60 text-rose-100' : 'bg-slate-800 border border-sky-400/50 text-slate-100');
+        el.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
+      }
+
+      function copyText(text, label) {
+        if (!text) return showToast('Tidak ada teks untuk disalin.', true);
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(
+            () => showToast(`${label} berhasil disalin.`),
+            () => fallbackCopy(text, label)
+          );
+        } else {
+          fallbackCopy(text, label);
+        }
+      }
+
+      function fallbackCopy(text, label) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast(`${label} berhasil disalin.`);
+        } catch (e) {
+          showToast('Gagal menyalin teks.', true);
+        }
+        document.body.removeChild(ta);
+      }
+
+      function providerLabel(key) {
+        if (key === 'gemini_omni') return 'Omni 1.2 Flash';
+        if (key === 'vertex_veo') return 'Veo 3.1 GA';
+        return 'Wan 2.2 (Colab)';
+      }
+
+      function buildPayload() {
+        const promptEn = document.getElementById('output-prompt-en').value.trim();
+        const negativePrompt = document.getElementById('input-negative').value.trim();
+        const resolvedSeed = getResolvedSeed(false);
+        return {
+          schema: 'omniwan.video.v1',
+          provider: state.provider,
+          model: state.provider === 'gemini_omni'
+            ? (state.settings.googleModel || 'gemini-omni-1.2-flash')
+            : (state.provider === 'vertex_veo' ? 'veo-3.1-generate-001' : state.settings.wanVariant),
+          mode: state.mode,
+          aspect_ratio: state.aspectRatio,
+          duration_seconds: Number(state.duration),
+          resolution: state.resolution,
+          summary_id: (document.getElementById('output-summary-id')?.value || '').trim(),
+          prompt: promptEn || '(belum diisi)',
+          negative_prompt: negativePrompt,
+          director: {
+            style: getSel('preset-style').en,
+            framing: getSel('preset-framing').en,
+            lens: getSel('preset-lens').en,
+            camera: getSel('preset-camera').en,
+            angle: getSel('preset-angle').en,
+            character: getSel('preset-char').en,
+            expression: getSel('preset-expression').en,
+            outfit: getSel('preset-outfit').en,
+            action: getSel('preset-action').en,
+            location: getSel('preset-location').en,
+            time: getSel('preset-time').en,
+            weather: getSel('preset-weather').en,
+            lighting: getSel('preset-light').en,
+            grading: getSel('preset-grading').en,
+            vo: getSel('preset-vo').en,
+            sfx: getSel('preset-audio').en,
+            music: getSel('preset-music').en,
+            tech: getSel('preset-tech').en
+          },
+          seed: resolvedSeed,
+          reference_images: state.refImages.map((img, i) => ({
+            slot: i + 1,
+            name: img.name,
+            size_kb: img.compKB,
+            data_attached: true
+          })),
+          auto_fallback: Boolean(state.settings.autoFallback)
+        };
+      }
+
+      function updateJsonPreview() {
+        document.getElementById('json-preview').textContent = JSON.stringify(buildPayload(), null, 2);
+      }
+
+      function renderTabs() {
+        document.querySelectorAll('.tab-view').forEach(v => v.classList.add('hidden'));
+        document.getElementById(`view-${state.activeTab}`).classList.remove('hidden');
+
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          const active = btn.dataset.tab === state.activeTab;
+          btn.className = 'tab-btn px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition ' +
+            (active ? 'bg-sky-500/20 text-sky-300 border border-sky-500/30' : 'text-slate-400 hover:text-slate-200 border border-transparent');
+        });
+        document.querySelectorAll('.tab-btn-mob').forEach(btn => {
+          const active = btn.dataset.tab === state.activeTab;
+          btn.className = 'tab-btn-mob relative flex flex-col items-center gap-0.5 px-4 py-1 rounded-xl text-[11px] font-medium ' +
+            (active ? 'text-sky-400 bg-sky-500/10' : 'text-slate-400');
+        });
+      }
+
+      function renderStudioControls() {
+        document.getElementById('header-provider-label').textContent = providerLabel(state.provider);
+        document.getElementById('select-provider').value = state.provider;
+        document.getElementById('select-res').value = state.resolution;
+        document.getElementById('range-duration').value = state.duration;
+        document.getElementById('label-duration').textContent = `${state.duration} detik`;
+
+        // Mode buttons
+        document.querySelectorAll('.mode-btn').forEach(btn => {
+          const active = btn.dataset.mode === state.mode;
+          btn.className = 'mode-btn p-2.5 rounded-xl border text-left transition ' +
+            (active ? 'bg-sky-500/15 border-sky-400 text-sky-200' : 'bg-card border-borderline text-slate-300 hover:border-slate-500');
+        });
+
+        // Ratio buttons
+        document.querySelectorAll('.ratio-btn').forEach(btn => {
+          const active = btn.dataset.ratio === state.aspectRatio;
+          btn.className = 'ratio-btn py-2 rounded-xl border text-xs font-medium flex items-center justify-center gap-1.5 transition ' +
+            (active ? 'bg-sky-500/15 border-sky-400 text-sky-200' : 'bg-card border-borderline text-slate-300 hover:border-slate-500');
+        });
+
+        // Reference section visibility & limit
+        const refSec = document.getElementById('ref-section');
+        const hint = document.getElementById('mode-limit-hint');
+        const maxRefs = state.mode === 'i2v' ? 1 : (state.mode === 'r2v' ? 6 : 0);
+        if (maxRefs === 0) {
+          refSec.classList.add('hidden');
+          hint.textContent = 'Tanpa gambar referensi';
+        } else {
+          refSec.classList.remove('hidden');
+          hint.textContent = maxRefs === 1 ? 'Unggah 1 gambar frame awal' : 'Unggah maks. 6 gambar karakter/objek';
+          document.getElementById('ref-count-badge').textContent = `(${state.refImages.length}/${maxRefs})`;
+        }
+
+        // Trim if switched to i2v
+        if (maxRefs === 1 && state.refImages.length > 1) {
+          state.refImages = state.refImages.slice(0, 1);
+          saveState();
+        }
+
+        renderRefGrid();
+        updateJsonPreview();
+      }
+
+      function renderRefGrid() {
+        const grid = document.getElementById('ref-preview-grid');
+        const clearBtn = document.getElementById('btn-clear-refs');
+        clearBtn.classList.toggle('hidden', state.refImages.length === 0);
+        grid.innerHTML = '';
+
+        state.refImages.forEach(img => {
+          const card = document.createElement('div');
+          card.className = 'relative bg-card border border-borderline rounded-xl overflow-hidden group';
+          card.innerHTML = `
+            <img src="${img.dataUrl}" alt="${escapeHtml(img.name)}" class="w-full h-24 object-cover" />
+            <div class="p-1.5 flex items-center justify-between gap-1 text-[10px] text-slate-300">
+              <span class="truncate">${escapeHtml(img.name)}</span>
+              <span class="text-emerald-400 shrink-0">${img.compKB}KB</span>
+            </div>
+            <button data-remove-id="${img.id}" class="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-black/75 text-white flex items-center justify-center hover:bg-rose-600 transition" title="Hapus gambar">
+              <i data-lucide="x" class="w-3.5 h-3.5"></i>
+            </button>
+          `;
+          grid.appendChild(card);
+        });
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
+      }
+
+      function compressImageFile(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onerror = reject;
+          reader.onload = () => {
+            const img = new Image();
+            img.onerror = reject;
+            img.onload = () => {
+              const MAX_SIDE = 1024;
+              let w = img.width, h = img.height;
+              if (w > MAX_SIDE || h > MAX_SIDE) {
+                if (w >= h) { h = Math.round(h * MAX_SIDE / w); w = MAX_SIDE; }
+                else { w = Math.round(w * MAX_SIDE / h); h = MAX_SIDE; }
+              }
+              const canvas = document.createElement('canvas');
+              canvas.width = w; canvas.height = h;
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0, w, h);
+              const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+              const compKB = Math.max(1, Math.round((dataUrl.length * 0.75) / 1024));
+              const origKB = Math.max(1, Math.round(file.size / 1024));
+              resolve({
+                id: 'ref_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                name: file.name,
+                dataUrl,
+                origKB,
+                compKB
+              });
+            };
+            img.src = reader.result;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      const ADMIN_EMAIL_HASHES = [
+        'd3a81d1c4d41efe6edacd4a8a22971a9087cea0474869e8c435339a96d9368ab',
+        '1abb9b1208b983da13640d6940db01b74875ce92e4613db98ffa3dd9f6ca9032'
+      ];
+
+      async function sha256Hex(text) {
+        if (!window.crypto || !window.crypto.subtle) return '';
+        const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+        return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+      }
+
+      function renderAuthUI() {
+        const gate = document.getElementById('login-gate');
+        const badge = document.getElementById('header-role-badge');
+        const isLoggedIn = state.authRole === 'admin' || state.authRole === 'guest';
+        if (gate) gate.classList.toggle('hidden', isLoggedIn);
+        if (badge) {
+          if (state.authRole === 'admin') {
+            badge.textContent = '★ Admin';
+            badge.className = 'text-[10px] font-semibold px-2 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/40';
+          } else {
+            badge.textContent = 'Tamu';
+            badge.className = 'text-[10px] font-semibold px-2 py-1 rounded-full bg-slate-700/50 text-slate-300 border border-borderline';
+          }
+        }
+        const submitBtn = document.getElementById('btn-submit-job');
+        if (submitBtn) {
+          submitBtn.innerHTML = state.authRole === 'admin'
+            ? '<i data-lucide="send" class="w-4 h-4"></i> Kirim ke Antrean Render (LIVE / Fallback)'
+            : '<i data-lucide="play-circle" class="w-4 h-4"></i> Kirim ke Antrean Render (Mode Tamu: Simulasi)';
+          if (window.lucide) lucide.createIcons();
+        }
+      }
+
+      const WORKER_TEMPLATE = "/**\n * OmniWan Studio \u2014 Cloudflare Worker Proxy untuk Google Gemini Omni 1.2 Flash\n *\n * Standar 3 Protokol:\n * - API Key disimpan aman di Cloudflare Worker Secret (`GEMINI_API_KEY`), TIDAK pernah di dalam APK/PWA.\n * - Menggunakan model aktif `gemini-omni-1.2-flash` (bukan veo-3.1-*-preview yang sudah shutdown 22 Okt 2026).\n * - Mendukung CORS aman (atur `ALLOWED_ORIGIN` ke URL Netlify Anda, mis. https://omniwan.netlify.app).\n *\n * Cara Deploy Cepat (Gratis di Cloudflare):\n * 1. Buka dash.cloudflare.com -> Workers & Pages -> Create -> Create Worker.\n * 2. Tempel seluruh kode ini ke editor Worker -> Deploy.\n * 3. Masuk ke Settings -> Variables and Secrets -> Add:\n *    - Secret: GEMINI_API_KEY = (API Key dari Google AI Studio)\n *    - Variable: ALLOWED_ORIGIN = https://URL-NETLIFY-ANDA.netlify.app\n * 4. Salin URL Worker (https://nama-worker.akun.workers.dev) ke tab Pengaturan di OmniZhour-Studio.\n */\n\nconst GEMINI_BASE = 'https://generativelanguage.googleapis.com/v1beta';\nconst DEFAULT_MODEL = 'gemini-omni-1.2-flash';\n\nfunction corsHeaders(env, origin) {\n  const allowed = (env.ALLOWED_ORIGIN || '*').trim();\n  const allowValue = allowed === '*' ? '*' : (origin === allowed ? origin : allowed);\n  return {\n    'Access-Control-Allow-Origin': allowValue,\n    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',\n    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-OmniWan-Token',\n    'Access-Control-Max-Age': '86400',\n  };\n}\n\nfunction jsonResponse(data, status, headers) {\n  return new Response(JSON.stringify(data, null, 2), {\n    status,\n    headers: { 'Content-Type': 'application/json; charset=utf-8', ...headers },\n  });\n}\n\nexport default {\n  async fetch(request, env) {\n    const url = new URL(request.url);\n    const origin = request.headers.get('Origin') || '';\n    const cors = corsHeaders(env, origin);\n\n    // Handle browser CORS preflight\n    if (request.method === 'OPTIONS') {\n      return new Response(null, { status: 204, headers: cors });\n    }\n\n    // Optional shared token protection for your private APK\n    if (env.PROXY_TOKEN) {\n      const provided = request.headers.get('X-OmniWan-Token') || '';\n      if (url.pathname !== '/health' && provided !== env.PROXY_TOKEN) {\n        return jsonResponse({ error: 'Unauthorized: X-OmniWan-Token tidak cocok.' }, 401, cors);\n      }\n    }\n\n    // 1. Health check endpoint for \"Test Ping\" button in OmniWan Studio\n    if (url.pathname === '/' || url.pathname === '/health') {\n      return jsonResponse({\n        ok: true,\n        service: 'omniwan-gemini-proxy',\n        model: env.GEMINI_MODEL || DEFAULT_MODEL,\n        apiKeyConfigured: Boolean(env.GEMINI_API_KEY),\n        timestamp: new Date().toISOString(),\n      }, 200, cors);\n    }\n\n    if (!env.GEMINI_API_KEY) {\n      return jsonResponse({\n        error: 'GEMINI_API_KEY belum diset di Cloudflare Worker Secrets.',\n      }, 500, cors);\n    }\n\n    // 2. Submit video generation request (T2V / I2V / R2V) via Interactions API\n    if (url.pathname === '/generate' && request.method === 'POST') {\n      try {\n        const body = await request.json();\n        const model = body.model || env.GEMINI_MODEL || DEFAULT_MODEL;\n\n        // Guard against deprecated Veo 3.1 preview IDs\n        if (/^veo-3\\.1.*preview/i.test(model)) {\n          return jsonResponse({\n            error: `Model ${model} sudah di-shutdown pada 22 Oktober 2026. Gunakan gemini-omni-1.2-flash.`,\n          }, 400, cors);\n        }\n\n        const promptText = String(body.prompt || '').trim();\n        if (!promptText) {\n          return jsonResponse({ error: 'Field prompt wajib diisi.' }, 400, cors);\n        }\n\n        // Build input payload (text + optional inline reference images)\n        const contentParts = [{ type: 'text', text: promptText }];\n        if (Array.isArray(body.reference_images) && body.reference_images.length > 0) {\n          for (const ref of body.reference_images.slice(0, 6)) {\n            if (ref && typeof ref.dataUrl === 'string' && ref.dataUrl.includes(',')) {\n              const [meta, b64] = ref.dataUrl.split(',');\n              const mimeMatch = meta.match(/data:([^;]+);/);\n              contentParts.push({\n                type: 'image',\n                mime_type: mimeMatch ? mimeMatch[1] : 'image/jpeg',\n                data: b64,\n              });\n            }\n          }\n        }\n\n        const upstreamPayload = {\n          model,\n          input: contentParts.length === 1 ? promptText : contentParts,\n          response_format: {\n            type: 'video',\n            aspect_ratio: body.aspect_ratio === '16:9' ? '16:9' : '9:16',\n            resolution: ['360p', '720p', '1080p', '4k'].includes(body.resolution) ? body.resolution : '720p',\n          },\n        };\n\n        const upstreamRes = await fetch(`${GEMINI_BASE}/interactions`, {\n          method: 'POST',\n          headers: {\n            'Content-Type': 'application/json',\n            'x-goog-api-key': env.GEMINI_API_KEY,\n          },\n          body: JSON.stringify(upstreamPayload),\n        });\n\n        const upstreamJson = await upstreamRes.json();\n        return jsonResponse(upstreamJson, upstreamRes.status, cors);\n      } catch (err) {\n        return jsonResponse({ error: 'Gagal memproses request generate', detail: String(err) }, 500, cors);\n      }\n    }\n\n    // 3. Poll interaction status: GET /status/:interactionId\n    if (url.pathname.startsWith('/status/') && request.method === 'GET') {\n      const id = encodeURIComponent(url.pathname.replace('/status/', '').trim());\n      if (!id) {\n        return jsonResponse({ error: 'Interaction ID kosong.' }, 400, cors);\n      }\n      try {\n        const upstreamRes = await fetch(`${GEMINI_BASE}/interactions/${id}`, {\n          method: 'GET',\n          headers: { 'x-goog-api-key': env.GEMINI_API_KEY },\n        });\n        const upstreamJson = await upstreamRes.json();\n        return jsonResponse(upstreamJson, upstreamRes.status, cors);\n      } catch (err) {\n        return jsonResponse({ error: 'Gagal mengecek status interaction', detail: String(err) }, 500, cors);\n      }\n    }\n\n    return jsonResponse({ error: 'Endpoint tidak ditemukan. Gunakan /health, POST /generate, atau GET /status/:id.' }, 404, cors);\n  },\n};\n";
+      const COLAB_TEMPLATE = "{\n  \"nbformat\": 4,\n  \"nbformat_minor\": 5,\n  \"metadata\": {\n    \"kernelspec\": {\n      \"display_name\": \"Python 3\",\n      \"language\": \"python\",\n      \"name\": \"python3\"\n    },\n    \"language_info\": {\n      \"name\": \"python\",\n      \"version\": \"3.10.0\"\n    },\n    \"accelerator\": \"GPU\"\n  },\n  \"cells\": [\n    {\n      \"cell_type\": \"markdown\",\n      \"metadata\": {},\n      \"source\": [\n        \"# OmniWan Studio \u2014 Dapur Render Gratis (ComfyUI + Wan 2.2 di Google Colab)\\n\",\n        \"\\n\",\n        \"**Cara Pakai dari HP Android:**\\n\",\n        \"1. Pastikan menu **Runtime \u2192 Change runtime type \u2192 T4 GPU** aktif.\\n\",\n        \"2. Jalankan Sel 1 sampai Sel 4 berurutan (tombol \u25b6).\\n\",\n        \"3. Pada Sel 4, salin URL berakhiran **`https://xxxx.trycloudflare.com`**.\\n\",\n        \"4. Tempel URL tersebut ke aplikasi **OmniWan Studio \u2192 tab Pengaturan \u2192 Cloudflare Tunnel URL** lalu tekan **Test Ping**.\"\n      ]\n    },\n    {\n      \"cell_type\": \"code\",\n      \"execution_count\": null,\n      \"metadata\": {},\n      \"outputs\": [],\n      \"source\": [\n        \"# @title 1. Cek GPU & VRAM Colab\\n\",\n        \"!nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv\"\n      ]\n    },\n    {\n      \"cell_type\": \"code\",\n      \"execution_count\": null,\n      \"metadata\": {},\n      \"outputs\": [],\n      \"source\": [\n        \"# @title 2. Install ComfyUI, Manager & Cloudflared\\n\",\n        \"%cd /content\\n\",\n        \"!if [ ! -d ComfyUI ]; then git clone https://github.com/comfyanonymous/ComfyUI.git; fi\\n\",\n        \"%cd /content/ComfyUI\\n\",\n        \"!pip install -q -r requirements.txt\\n\",\n        \"!if [ ! -d custom_nodes/ComfyUI-Manager ]; then git clone https://github.com/ltdrdata/ComfyUI-Manager.git custom_nodes/ComfyUI-Manager; fi\\n\",\n        \"!if [ ! -d custom_nodes/ComfyUI-GGUF ]; then git clone https://github.com/city96/ComfyUI-GGUF.git custom_nodes/ComfyUI-GGUF; fi\\n\",\n        \"!wget -q -O /usr/local/bin/cloudflared https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64\\n\",\n        \"!chmod +x /usr/local/bin/cloudflared\\n\",\n        \"print('Selesai install ComfyUI + cloudflared!')\"\n      ]\n    },\n    {\n      \"cell_type\": \"code\",\n      \"execution_count\": null,\n      \"metadata\": {},\n      \"outputs\": [],\n      \"source\": [\n        \"# @title 3. Pilih & Download Model Wan 2.2 (T4-Friendly)\\n\",\n        \"MODEL_VARIANT = 'wan22_5b'  # @param ['wan22_5b', 'wan22_14b_gguf_q4']\\n\",\n        \"import os\\n\",\n        \"os.makedirs('/content/ComfyUI/models/diffusion_models', exist_ok=True)\\n\",\n        \"os.makedirs('/content/ComfyUI/models/text_encoders', exist_ok=True)\\n\",\n        \"os.makedirs('/content/ComfyUI/models/vae', exist_ok=True)\\n\",\n        \"os.makedirs('/content/ComfyUI/models/clip_vision', exist_ok=True)\\n\",\n        \"print('Varian terpilih:', MODEL_VARIANT)\\n\",\n        \"print('Tips T4 16GB VRAM:')\\n\",\n        \"print('- Gunakan Wan 2.2 5B (muat di 8 GB VRAM, paling cepat) atau 14B GGUF Q4 dengan --lowvram.')\\n\",\n        \"print('- Unduh file bobot resmi dari Hugging Face (Comfy-Org / Wan-AI) ke folder:')\\n\",\n        \"print('  * diffusion_models/ -> model Wan 2.2 5B / 14B Q4 GGUF')\\n\",\n        \"print('  * text_encoders/    -> umt5_xxl_fp8_e4m3fn_scaled.safetensors')\\n\",\n        \"print('  * vae/              -> wan_2.2_vae.safetensors')\\n\",\n        \"print('  * clip_vision/      -> clip_vision_h.safetensors (khusus I2V)')\"\n      ]\n    },\n    {\n      \"cell_type\": \"code\",\n      \"execution_count\": null,\n      \"metadata\": {},\n      \"outputs\": [],\n      \"source\": [\n        \"# @title 4. Jalankan ComfyUI (--lowvram) + Buka Tunnel HTTPS\\n\",\n        \"ALLOWED_ORIGIN = '*'  # @param {type:'string'} Ganti dengan URL Netlify Anda (mis. https://omniwan.netlify.app)\\n\",\n        \"import subprocess, threading, time, re\\n\",\n        \"\\n\",\n        \"def run_comfy():\\n\",\n        \"    cmd = [\\n\",\n        \"        'python', '/content/ComfyUI/main.py',\\n\",\n        \"        '--listen', '0.0.0.0', '--port', '8188',\\n\",\n        \"        '--lowvram', '--enable-cors-header', ALLOWED_ORIGIN\\n\",\n        \"    ]\\n\",\n        \"    subprocess.run(cmd)\\n\",\n        \"\\n\",\n        \"t = threading.Thread(target=run_comfy, daemon=True)\\n\",\n        \"t.start()\\n\",\n        \"time.sleep(8)\\n\",\n        \"\\n\",\n        \"print('Membuka Cloudflare Tunnel... Tunggu URL trycloudflare.com muncul di bawah:')\\n\",\n        \"proc = subprocess.Popen(\\n\",\n        \"    ['cloudflared', 'tunnel', '--url', 'http://127.0.0.1:8188'],\\n\",\n        \"    stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True\\n\",\n        \")\\n\",\n        \"for line in proc.stdout:\\n\",\n        \"    m = re.search(r'https://[a-zA-Z0-9-]+\\\\.trycloudflare\\\\.com', line)\\n\",\n        \"    if m:\\n\",\n        \"        print('\\\\n\u2705 SALIN URL INI KE OMNIZHOUR-STUDIO -> PENGATURAN:')\\n\",\n        \"        print('   ', m.group(0), '\\\\n')\\n\",\n        \"    if 'error' in line.lower() or 'registered' in line.lower():\\n\",\n        \"        print(line.strip())\"\n      ]\n    }\n  ]\n}";
+
+      function downloadTextFile(filename, content, mime) {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+
+      function updateSetupStatus() {
+        const sg = document.getElementById('setup-status-google');
+        const sc = document.getElementById('setup-status-comfy');
+        if (sg) {
+          const ok = (state.settings.googleProxyUrl || '').startsWith('https://');
+          sg.textContent = ok ? 'URL Proxy tersimpan' : 'Belum dikonfigurasi';
+          sg.className = 'text-[10px] ' + (ok ? 'text-emerald-400' : 'text-slate-400');
+        }
+        if (sc) {
+          const ok = (state.settings.comfyUrl || '').startsWith('https://');
+          sc.textContent = ok ? 'Tunnel URL tersimpan' : 'Belum dikonfigurasi';
+          sc.className = 'text-[10px] ' + (ok ? 'text-emerald-400' : 'text-slate-400');
+        }
+      }
+
+      const CUSTOM_VAL = '__CUSTOM__';
+      const RANDOM_VAL = '__RANDOM__';
+      const LAST_VAL = '__LAST__';
+
+      function getResolvedSeed(forSubmit = false) {
+        const sel = document.getElementById('select-seed');
+        const customEl = document.getElementById('input-seed-custom');
+        if (!sel) return 206501;
+        const val = sel.value;
+        if (val === RANDOM_VAL) {
+          return forSubmit ? Math.floor(Math.random() * 999999) + 1 : null;
+        }
+        if (val === LAST_VAL) {
+          return state.seedHistory.length ? Number(state.seedHistory[0]) : 206501;
+        }
+        if (val === CUSTOM_VAL) {
+          const raw = (customEl ? customEl.value : state.seedCustom || '').trim();
+          return raw !== '' ? Math.abs(Number(raw)) : null;
+        }
+        return Number(val);
+      }
+
+      function updateSeedBadge() {
+        const sel = document.getElementById('select-seed');
+        const badge = document.getElementById('seed-active-badge');
+        if (!sel || !badge) return;
+        const val = sel.value;
+        if (val === RANDOM_VAL) badge.textContent = 'Random';
+        else if (val === LAST_VAL) badge.textContent = `Last: ${state.seedHistory[0] ?? 206501}`;
+        else if (val === CUSTOM_VAL) {
+          const c = (document.getElementById('input-seed-custom')?.value || '').trim();
+          badge.textContent = c ? `Manual: ${c}` : 'Manual';
+        } else {
+          badge.textContent = `Lock: ${val}`;
+        }
+      }
+
+      function renderSeedHistory() {
+        const grp = document.getElementById('seed-history-group');
+        const sel = document.getElementById('select-seed');
+        if (!grp || !sel) return;
+        grp.innerHTML = '';
+        state.seedHistory.slice(0, 10).forEach((s, idx) => {
+          const opt = document.createElement('option');
+          opt.value = String(s);
+          opt.textContent = idx === 0 ? `${s} (Terbaru)` : `${s} — Riwayat #${idx + 1}`;
+          grp.appendChild(opt);
+        });
+      }
+
+      function pushSeedHistory(seedNum) {
+        if (seedNum === null || seedNum === undefined || Number.isNaN(Number(seedNum))) return;
+        const n = Math.abs(Math.floor(Number(seedNum)));
+        state.seedHistory = [n, ...state.seedHistory.filter(x => Number(x) !== n)].slice(0, 10);
+        renderSeedHistory();
+      }
+
+      function initSeedControls() {
+        renderSeedHistory();
+        const sel = document.getElementById('select-seed');
+        const customEl = document.getElementById('input-seed-custom');
+        if (!sel || !customEl) return;
+        const valid = Array.from(sel.options).some(o => o.value === state.seedSelection);
+        sel.value = valid ? state.seedSelection : '206501';
+        customEl.value = state.seedCustom || '';
+        customEl.classList.toggle('hidden', sel.value !== CUSTOM_VAL);
+        updateSeedBadge();
+      }
+
+      function getSel(id) {
+        const el = document.getElementById(id);
+        if (!el) return { en: '', id: '', isCustom: false };
+        if (el.value === CUSTOM_VAL) {
+          const customInput = document.getElementById(`${id}-custom`);
+          const txt = (customInput ? customInput.value : (state.directorCustom[id] || '')).trim();
+          const val = txt || '(belum diisi manual)';
+          return { en: val, id: val, isCustom: true };
+        }
+        const opt = el.options[el.selectedIndex];
+        return {
+          en: opt ? opt.value : '',
+          id: opt ? (opt.dataset.id || opt.textContent) : '',
+          isCustom: false
+        };
+      }
+
+      function initDirectorManualInputs() {
+        document.querySelectorAll('.director-sel').forEach(sel => {
+          const id = sel.id;
+          if (!sel.querySelector(`option[value="${CUSTOM_VAL}"]`)) {
+            const opt = document.createElement('option');
+            opt.value = CUSTOM_VAL;
+            opt.textContent = '✍️ Tulis Manual...';
+            opt.dataset.id = 'Kustom';
+            sel.appendChild(opt);
+          }
+
+          let customInput = document.getElementById(`${id}-custom`);
+          if (!customInput) {
+            customInput = document.createElement('input');
+            customInput.type = 'text';
+            customInput.id = `${id}-custom`;
+            customInput.placeholder = 'Tulis manual (Bahasa Indonesia)...';
+            customInput.className = 'hidden mt-1.5 w-full bg-midnight border border-sky-400/50 rounded-lg px-2.5 py-1.5 text-[11px] text-sky-100 placeholder:text-slate-500 focus:outline-none focus:border-sky-300';
+            sel.insertAdjacentElement('afterend', customInput);
+          }
+
+          // Restore saved selection & custom text
+          const savedSel = state.directorSelections[id];
+          if (savedSel && Array.from(sel.options).some(o => o.value === savedSel)) {
+            sel.value = savedSel;
+          }
+          customInput.value = state.directorCustom[id] || '';
+          customInput.classList.toggle('hidden', sel.value !== CUSTOM_VAL);
+
+          customInput.addEventListener('input', () => {
+            state.directorCustom[id] = customInput.value;
+            saveState();
+            buildStructuredPrompt(true);
+          });
+        });
+      }
+
+      function buildStructuredPrompt(silent = false) {
+        const idea = document.getElementById('input-idea').value.trim();
+        const style = getSel('preset-style');
+        const framing = getSel('preset-framing');
+        const lens = getSel('preset-lens');
+        const camera = getSel('preset-camera');
+        const angle = getSel('preset-angle');
+        const char = getSel('preset-char');
+        const expr = getSel('preset-expression');
+        const outfit = getSel('preset-outfit');
+        const action = getSel('preset-action');
+        const loc = getSel('preset-location');
+        const time = getSel('preset-time');
+        const weather = getSel('preset-weather');
+        const light = getSel('preset-light');
+        const grading = getSel('preset-grading');
+        const vo = getSel('preset-vo');
+        const sfx = getSel('preset-audio');
+        const music = getSel('preset-music');
+        const tech = getSel('preset-tech');
+
+        const baseEn = idea ? `Scene action: ${idea}.` : 'Scene action: cinematic subject in natural motion.';
+        const baseId = idea ? `Adegan: ${idea}.` : 'Adegan: subjek sinematik dalam gerak natural.';
+        const refEn = state.mode === 'r2v' && state.refImages.length
+          ? ` Maintain strict identity and object consistency matching the ${state.refImages.length} reference image(s).`
+          : (state.mode === 'i2v' ? ' Animate smoothly starting from the provided first frame with natural continuity.' : '');
+        const refId = state.mode === 'r2v' && state.refImages.length
+          ? ` Konsistensi karakter/objek mengacu pada ${state.refImages.length} foto referensi.`
+          : (state.mode === 'i2v' ? ' Animasi dimulai dari foto first frame.' : '');
+
+        const summaryId =
+          `[${state.mode.toUpperCase()} • ${state.aspectRatio} • ${state.duration}s • ${state.resolution}] ${baseId}${refId} ` +
+          `Sinematografi: ${style.id}, ${framing.id}, ${lens.id}, ${camera.id}, ${angle.id}. ` +
+          `Karakter: ${char.id}; ekspresi ${expr.id}; kostum ${outfit.id}; aksi ${action.id}. ` +
+          `Atmosfer: ${loc.id}, ${time.id}, ${weather.id}, ${light.id}, ${grading.id}. ` +
+          `Audio & Teknis: ${vo.id}; SFX ${sfx.id}; musik ${music.id}; ${tech.id}.`;
+
+        const finalPrompt =
+          `${style.en}, ${framing.en}, shot on ${lens.en}, ${camera.en}, ${angle.en}. ` +
+          `Subject: ${char.en}; expression: ${expr.en}; wardrobe/props: ${outfit.en}; action: ${action.en}. ` +
+          `${baseEn}${refEn} ` +
+          `Setting: ${loc.en} during ${time.en}, ${weather.en}. Lighting: ${light.en}. Color grading: ${grading.en}. ` +
+          `Audio: ${vo.en}; SFX: ${sfx.en}; music: ${music.en}. ` +
+          `Technical: ${tech.en}, aspect ratio ${state.aspectRatio}, duration ${state.duration}s, resolution ${state.resolution}, coherent physics, no artifacts.`;
+
+        document.getElementById('output-summary-id').value = summaryId;
+        document.getElementById('output-prompt-en').value = finalPrompt;
+        const shortOpt = (id) => {
+          const el = document.getElementById(id);
+          if (!el) return '';
+          if (el.value === CUSTOM_VAL) {
+            const c = (document.getElementById(`${id}-custom`)?.value || '').trim();
+            return c ? `Manual: ${c.slice(0, 18)}${c.length > 18 ? '…' : ''}` : 'Manual';
+          }
+          return el.options[el.selectedIndex] ? el.options[el.selectedIndex].textContent.split(' — ')[0] : '';
+        };
+        const b1 = document.getElementById('acc-badge-1');
+        const b2 = document.getElementById('acc-badge-2');
+        const b3 = document.getElementById('acc-badge-3');
+        const b4 = document.getElementById('acc-badge-4');
+        if (b1) b1.textContent = `• ${shortOpt('preset-style')} / ${shortOpt('preset-framing')}`;
+        if (b2) b2.textContent = `• ${shortOpt('preset-char')} / ${shortOpt('preset-expression')}`;
+        if (b3) b3.textContent = `• ${shortOpt('preset-location')} / ${shortOpt('preset-time')}`;
+        if (b4) b4.textContent = `• ${shortOpt('preset-vo')} / ${shortOpt('preset-tech')}`;
+        updateJsonPreview();
+        if (!silent) showToast('Prompt Dual-Language (ID + EN) berhasil disusun.');
+      }
+
+      function updateJobBadges() {
+        const activeCount = state.jobs.filter(j => j.status === 'processing').length;
+        const total = activeCount > 0 ? activeCount : state.jobs.length;
+        document.getElementById('badge-jobs-desktop').textContent = total;
+        document.getElementById('badge-jobs-mob').textContent = total;
+      }
+
+      function renderJobs() {
+        updateJobBadges();
+        document.querySelectorAll('.job-filter-btn').forEach(btn => {
+          const active = btn.dataset.filter === state.jobFilter;
+          btn.className = 'job-filter-btn px-3 py-1 rounded-full text-[11px] font-medium border transition shrink-0 ' +
+            (active ? 'bg-sky-500/20 border-sky-400 text-sky-200' : 'bg-card border-borderline text-slate-400');
+        });
+
+        const list = document.getElementById('jobs-list');
+        const filtered = state.jobs.filter(j => state.jobFilter === 'all' ? true : j.status === state.jobFilter);
+        if (!filtered.length) {
+          list.innerHTML = '<div class="text-center py-8 text-xs text-slate-400 border border-dashed border-borderline rounded-xl">Belum ada job pada filter ini.</div>';
+          return;
+        }
+
+        list.innerHTML = '';
+        filtered.forEach(job => {
+          const statusStyle = job.status === 'completed'
+            ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+            : job.status === 'failed'
+              ? 'bg-rose-500/15 text-rose-300 border-rose-500/30'
+              : 'bg-sky-500/15 text-sky-300 border-sky-500/30';
+          const statusLabel = job.status === 'completed' ? 'Selesai' : (job.status === 'failed' ? 'Gagal' : `Render ${job.progress}%`);
+          const card = document.createElement('div');
+          card.className = 'bg-card border border-borderline rounded-xl p-3 space-y-2';
+          card.innerHTML = `
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                  <span class="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded border ${statusStyle}">${statusLabel}</span>
+                  <span class="text-[10px] px-1.5 py-0.5 rounded bg-midnight border border-borderline text-slate-300">${providerLabel(job.provider)}</span>
+                  <span class="text-[10px] px-1.5 py-0.5 rounded border ${job.isLive ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300' : 'bg-slate-700/30 border-slate-600/40 text-slate-400'}">${job.isLive ? 'LIVE' : 'SIMULASI'}</span>
+                  <span class="text-[10px] text-slate-400">${job.mode.toUpperCase()} • ${job.aspectRatio} • ${job.duration}s • ${job.resolution}</span>
+                </div>
+                <p class="text-xs text-slate-200 line-clamp-2 leading-relaxed">${escapeHtml(job.promptEn)}</p>
+              </div>
+              <button data-job-del="${job.id}" class="text-slate-500 hover:text-rose-400 p-1 shrink-0" title="Hapus job">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+            ${job.status === 'processing' ? `
+              <div class="w-full h-1.5 bg-midnight rounded-full overflow-hidden">
+                <div class="h-full bg-sky-400 pulse-bar transition-all duration-300" style="width:${job.progress}%"></div>
+              </div>
+            ` : ''}
+            <div class="flex items-center justify-between text-[10px] text-slate-400 pt-0.5">
+              <span>${new Date(job.createdAt).toLocaleString('id-ID', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: 'short' })} • Ref: ${job.refCount}</span>
+              <div class="flex items-center gap-2">
+                ${job.videoUrl ? `<a href="${job.videoUrl}" target="_blank" rel="noopener noreferrer" download="${job.id}.mp4" class="text-emerald-400 hover:text-emerald-300 font-semibold">Unduh MP4</a>` : ''}
+                <button data-job-detail="${job.id}" class="text-sky-400 hover:text-sky-300 font-medium">Lihat JSON</button>
+              </div>
+            </div>
+          `;
+          list.appendChild(card);
+        });
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function extractVideoUrlFromGemini(data) {
+        const steps = data?.steps || [];
+        for (const st of steps) {
+          const contents = st?.content || [];
+          for (const c of contents) {
+            if (c?.type === 'video' && c?.uri) return c.uri;
+            if (c?.type === 'video' && c?.data) return `data:${c.mime_type || 'video/mp4'};base64,${c.data}`;
+          }
+        }
+        return null;
+      }
+
+      async function pollLiveJob(job) {
+        try {
+          if (job.provider === 'gemini_omni' && job.remoteId && state.settings.googleProxyUrl) {
+            const base = state.settings.googleProxyUrl.replace(/\/+$/, '');
+            const headers = {};
+            if (state.settings.comfyToken) headers['X-OmniWan-Token'] = state.settings.comfyToken;
+            const res = await fetch(`${base}/status/${encodeURIComponent(job.remoteId)}`, { method: 'GET', headers });
+            if (!res.ok) return;
+            const data = await res.json();
+            if (data.status === 'completed' || data.status === 'succeeded') {
+              job.status = 'completed';
+              job.progress = 100;
+              job.videoUrl = extractVideoUrlFromGemini(data);
+              job.note = job.videoUrl ? 'Live render selesai. Ketuk Unduh MP4.' : 'Selesai tanpa URI video — cek Detail JSON.';
+            } else if (data.status === 'failed' || data.error) {
+              job.status = 'failed';
+              job.note = data.error?.message || 'Generasi gagal di server Google.';
+            } else {
+              job.progress = Math.min(92, (job.progress || 15) + 8);
+            }
+          } else if (job.provider === 'comfy_wan22' && job.remoteId && state.settings.comfyUrl) {
+            const base = state.settings.comfyUrl.replace(/\/+$/, '');
+            const res = await fetch(`${base}/history/${encodeURIComponent(job.remoteId)}`);
+            if (!res.ok) return;
+            const hist = await res.json();
+            const entry = hist[job.remoteId];
+            if (entry && entry.outputs) {
+              const firstNode = Object.values(entry.outputs).find(o => o.videos || o.gifs || o.images);
+              const media = (firstNode?.videos || firstNode?.gifs || firstNode?.images || [])[0];
+              job.status = 'completed';
+              job.progress = 100;
+              if (media?.filename) {
+                job.videoUrl = `${base}/view?filename=${encodeURIComponent(media.filename)}&subfolder=${encodeURIComponent(media.subfolder || '')}&type=${encodeURIComponent(media.type || 'output')}`;
+              }
+              job.note = 'Render ComfyUI selesai.';
+            } else {
+              job.progress = Math.min(95, (job.progress || 10) + 5);
+            }
+          }
+        } catch (err) {
+          job.note = 'Menunggu koneksi ke server (akan dicoba ulang otomatis)...';
+        }
+      }
+
+      function startPollingSimulator() {
+        clearInterval(pollTimer);
+        pollTimer = setInterval(async () => {
+          let changed = false;
+          for (const job of state.jobs) {
+            if (job.status !== 'processing') continue;
+            if (job.isLive) {
+              const now = Date.now();
+              if (!job._lastPoll || now - job._lastPoll >= 8000) {
+                job._lastPoll = now;
+                await pollLiveJob(job);
+                changed = true;
+              }
+            } else {
+              job.progress = Math.min(100, job.progress + Math.floor(Math.random() * 18 + 12));
+              if (job.progress >= 100) {
+                job.status = 'completed';
+                job.note = 'Simulasi selesai. Isi URL Proxy/Tunnel HTTPS di Pengaturan untuk render asli.';
+              }
+              changed = true;
+            }
+          }
+          if (changed) {
+            saveState();
+            renderJobs();
+          }
+        }, 1500);
+      }
+
+      async function submitJob() {
+        const promptEn = document.getElementById('output-prompt-en').value.trim();
+        if (!promptEn) buildStructuredPrompt(true);
+        const finalPrompt = document.getElementById('output-prompt-en').value.trim();
+        if (state.mode !== 't2v' && state.refImages.length === 0) {
+          return showToast(`Mode ${state.mode.toUpperCase()} butuh minimal 1 gambar referensi.`, true);
+        }
+
+        const actualSeed = getResolvedSeed(true);
+        pushSeedHistory(actualSeed);
+        const btn = document.getElementById('btn-submit-job');
+        const origLabel = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = 'Mengirim...';
+
+        const job = {
+          id: 'job_' + Date.now().toString(36),
+          createdAt: new Date().toISOString(),
+          status: 'processing',
+          progress: 10,
+          isLive: false,
+          remoteId: null,
+          videoUrl: null,
+          mode: state.mode,
+          provider: state.provider,
+          aspectRatio: state.aspectRatio,
+          duration: state.duration,
+          resolution: state.resolution,
+          promptEn: finalPrompt,
+          negativePrompt: document.getElementById('input-negative').value.trim(),
+          seed: actualSeed,
+          refCount: state.refImages.length,
+          note: 'Dalam antrean (mode simulasi).'
+        };
+
+        try {
+          if (state.authRole !== 'admin') {
+            job.isLive = false;
+            job.note = 'Mode Tamu: dijalankan sebagai SIMULASI (login ★ Admin untuk render LIVE).';
+            showToast('Mode Tamu: job masuk antrean SIMULASI.');
+          } else if (state.provider === 'gemini_omni' && (state.settings.googleProxyUrl || '').startsWith('https://')) {
+            const base = state.settings.googleProxyUrl.replace(/\/+$/, '');
+            const headers = { 'Content-Type': 'application/json' };
+            if (state.settings.comfyToken) headers['X-OmniWan-Token'] = state.settings.comfyToken;
+            const payload = {
+              model: state.settings.googleModel || 'gemini-omni-1.2-flash',
+              prompt: finalPrompt,
+              aspect_ratio: state.aspectRatio,
+              resolution: state.resolution,
+              reference_images: state.refImages.map(r => ({ name: r.name, dataUrl: r.dataUrl }))
+            };
+            const res = await fetch(`${base}/generate`, { method: 'POST', headers, body: JSON.stringify(payload) });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error?.message || data.error || `HTTP ${res.status}`);
+            job.isLive = true;
+            job.remoteId = data.id || null;
+            const immediateUrl = extractVideoUrlFromGemini(data);
+            if (immediateUrl || data.status === 'completed') {
+              job.status = 'completed';
+              job.progress = 100;
+              job.videoUrl = immediateUrl;
+              job.note = 'Live render selesai.';
+            } else {
+              job.note = `Live job dikirim (ID: ${job.remoteId || 'pending'}). Memantau progres...`;
+            }
+            showToast('Request LIVE terkirim ke Google API Proxy!');
+          } else if (state.provider === 'comfy_wan22' && (state.settings.comfyUrl || '').startsWith('https://')) {
+            const base = state.settings.comfyUrl.replace(/\/+$/, '');
+            // 1. Optional upload first reference image for I2V
+            let uploadedName = null;
+            if (state.refImages.length > 0) {
+              const r = state.refImages[0];
+              const blob = await (await fetch(r.dataUrl)).blob();
+              const fd = new FormData();
+              fd.append('image', blob, r.name || 'ref.jpg');
+              const upRes = await fetch(`${base}/upload/image`, { method: 'POST', body: fd });
+              if (!upRes.ok) throw new Error(`Upload gambar gagal (HTTP ${upRes.status})`);
+              const upJson = await upRes.json();
+              uploadedName = upJson.name;
+            }
+            if (!state.settings.comfyWorkflow) {
+              throw new Error('Workflow JSON ComfyUI (API Format) belum diisi di tab Pengaturan.');
+            }
+            const wf = JSON.parse(state.settings.comfyWorkflow);
+            // Patch common text/image nodes safely if found
+            Object.values(wf).forEach(node => {
+              if (node?.inputs && typeof node.inputs.text === 'string' && node.class_type?.includes('CLIPTextEncode')) {
+                node.inputs.text = finalPrompt;
+              }
+              if (uploadedName && node?.inputs && 'image' in node.inputs && node.class_type === 'LoadImage') {
+                node.inputs.image = uploadedName;
+              }
+            });
+            const pRes = await fetch(`${base}/prompt`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ prompt: wf })
+            });
+            const pJson = await pRes.json();
+            if (!pRes.ok || !pJson.prompt_id) throw new Error(pJson.error?.message || 'Gagal antre di ComfyUI /prompt');
+            job.isLive = true;
+            job.remoteId = pJson.prompt_id;
+            job.note = `Live job antre di ComfyUI (prompt_id: ${pJson.prompt_id}).`;
+            showToast('Request LIVE terkirim ke Colab Wan 2.2!');
+          } else {
+            showToast(`Job ${job.id} masuk antrean SIMULASI (URL backend belum diisi).`);
+          }
+        } catch (err) {
+          if (state.settings.autoFallback) {
+            job.isLive = false;
+            job.note = `Fallback simulasi — error koneksi: ${err.message}`;
+            showToast(`Koneksi live gagal (${err.message}). Dialihkan ke simulasi.`, true);
+          } else {
+            job.status = 'failed';
+            job.isLive = true;
+            job.note = `Gagal kirim live: ${err.message}`;
+            showToast(`Gagal kirim: ${err.message}`, true);
+          }
+        } finally {
+          btn.disabled = false;
+          btn.innerHTML = origLabel;
+          if (window.lucide) lucide.createIcons();
+        }
+
+        state.jobs.unshift(job);
+        state.activeTab = 'jobs';
+        saveState();
+        renderAuthUI();
+      renderTabs();
+        renderJobs();
+      }
+
+      function loadSettingsToInputs() {
+        document.getElementById('cfg-google-proxy').value = state.settings.googleProxyUrl || '';
+        document.getElementById('cfg-google-model').value = state.settings.googleModel || 'gemini-omni-1.2-flash';
+        document.getElementById('cfg-comfy-url').value = state.settings.comfyUrl || '';
+        document.getElementById('cfg-wan-variant').value = state.settings.wanVariant || 'wan22_5b';
+        document.getElementById('cfg-comfy-token').value = state.settings.comfyToken || '';
+        document.getElementById('cfg-comfy-workflow').value = state.settings.comfyWorkflow || '';
+        document.getElementById('cfg-auto-fallback').checked = Boolean(state.settings.autoFallback);
+      }
+
+      async function pingEndpoint(url, resultEl, label) {
+        resultEl.classList.remove('hidden');
+        if (!url || !url.startsWith('https://')) {
+          resultEl.className = 'text-[11px] rounded-lg px-3 py-2 bg-amber-500/15 text-amber-200 border border-amber-500/30';
+          resultEl.textContent = `Masukkan URL ${label} berawalan https:// terlebih dahulu.`;
+          return;
+        }
+        resultEl.className = 'text-[11px] rounded-lg px-3 py-2 bg-sky-500/15 text-sky-200 border border-sky-500/30';
+        resultEl.textContent = `Mengecek ${url}...`;
+        try {
+          const ctrl = new AbortController();
+          const t = setTimeout(() => ctrl.abort(), 4500);
+          const res = await fetch(url, { method: 'GET', mode: 'cors', signal: ctrl.signal });
+          clearTimeout(t);
+          resultEl.className = 'text-[11px] rounded-lg px-3 py-2 bg-emerald-500/15 text-emerald-200 border border-emerald-500/30';
+          resultEl.textContent = `Online (HTTP ${res.status}). Koneksi HTTPS terbaca.`;
+        } catch (err) {
+          resultEl.className = 'text-[11px] rounded-lg px-3 py-2 bg-rose-500/15 text-rose-200 border border-rose-500/30';
+          resultEl.textContent = `Tidak dapat menjangkau server dari preview ini atau URL belum mengaktifkan HTTPS/CORS.`;
+        }
+      }
+
+      function bindEvents() {
+        document.getElementById('login-form').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const email = (document.getElementById('input-login-email').value || '').trim().toLowerCase();
+          const errEl = document.getElementById('login-error');
+          errEl.classList.add('hidden');
+          if (!email) {
+            errEl.textContent = 'Masukkan alamat Gmail terlebih dahulu, atau pilih Masuk sebagai Tamu.';
+            errEl.classList.remove('hidden');
+            return;
+          }
+          const digest = await sha256Hex(email);
+          if (ADMIN_EMAIL_HASHES.includes(digest)) {
+            state.authRole = 'admin';
+            document.getElementById('input-login-email').value = '';
+            saveState();
+            renderAuthUI();
+            showToast('Berhasil masuk sebagai ★ Admin.');
+          } else {
+            errEl.textContent = 'Akses Admin tidak dikenali. Periksa email atau gunakan Masuk sebagai Tamu.';
+            errEl.classList.remove('hidden');
+          }
+        });
+
+        document.getElementById('btn-login-guest').addEventListener('click', () => {
+          state.authRole = 'guest';
+          document.getElementById('login-error').classList.add('hidden');
+          saveState();
+          renderAuthUI();
+          showToast('Masuk sebagai Tamu (mode simulasi).');
+        });
+
+        document.getElementById('btn-logout').addEventListener('click', () => {
+          state.authRole = null;
+          document.getElementById('input-login-email').value = '';
+          document.getElementById('login-error').classList.add('hidden');
+          saveState();
+          renderAuthUI();
+          showToast('Anda telah keluar.');
+        });
+
+        document.querySelectorAll('.tab-btn, .tab-btn-mob').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.activeTab = btn.dataset.tab;
+            saveState();
+            renderTabs();
+            if (state.activeTab === 'jobs') renderJobs();
+          });
+        });
+
+        document.getElementById('btn-provider-quick').addEventListener('click', () => {
+          state.activeTab = 'settings';
+          renderTabs();
+        });
+
+        document.querySelectorAll('.mode-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.mode = btn.dataset.mode;
+            saveState();
+            renderStudioControls();
+          });
+        });
+
+        document.querySelectorAll('.ratio-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.aspectRatio = btn.dataset.ratio;
+            saveState();
+            renderStudioControls();
+          });
+        });
+
+        document.getElementById('select-provider').addEventListener('change', e => {
+          state.provider = e.target.value;
+          saveState();
+          renderStudioControls();
+        });
+
+        document.getElementById('select-res').addEventListener('change', e => {
+          state.resolution = e.target.value;
+          saveState();
+          updateJsonPreview();
+        });
+
+        document.getElementById('range-duration').addEventListener('input', e => {
+          state.duration = Number(e.target.value);
+          document.getElementById('label-duration').textContent = `${state.duration} detik`;
+          updateJsonPreview();
+        });
+        document.getElementById('range-duration').addEventListener('change', saveState);
+
+        document.getElementById('input-ref-files').addEventListener('change', async e => {
+          const maxRefs = state.mode === 'i2v' ? 1 : 6;
+          const files = Array.from(e.target.files || []);
+          const slots = maxRefs - state.refImages.length;
+          if (slots <= 0) {
+            showToast(`Maksimal ${maxRefs} gambar untuk mode ${state.mode.toUpperCase()}.`, true);
+            e.target.value = '';
+            return;
+          }
+          for (const file of files.slice(0, slots)) {
+            try {
+              const comp = await compressImageFile(file);
+              state.refImages.push(comp);
+            } catch (err) {
+              showToast(`Gagal memproses ${file.name}.`, true);
+            }
+          }
+          e.target.value = '';
+          saveState();
+          renderStudioControls();
+          showToast('Gambar referensi dikompres & ditambahkan.');
+        });
+
+        document.getElementById('btn-clear-refs').addEventListener('click', () => {
+          state.refImages = [];
+          saveState();
+          renderStudioControls();
+        });
+
+        document.getElementById('ref-preview-grid').addEventListener('click', e => {
+          const btn = e.target.closest('[data-remove-id]');
+          if (!btn) return;
+          state.refImages = state.refImages.filter(i => i.id !== btn.dataset.removeId);
+          saveState();
+          renderStudioControls();
+        });
+
+        document.getElementById('btn-build-prompt').addEventListener('click', () => buildStructuredPrompt(false));
+        document.getElementById('btn-copy-id').addEventListener('click', () => {
+          copyText(document.getElementById('output-summary-id').value.trim(), 'Ringkasan ID');
+        });
+        document.getElementById('btn-acc-expand').addEventListener('click', () => {
+          document.querySelectorAll('details.acc-group').forEach(d => d.open = true);
+        });
+        document.getElementById('btn-acc-collapse').addEventListener('click', () => {
+          document.querySelectorAll('details.acc-group').forEach(d => d.open = false);
+        });
+        document.querySelectorAll('.director-sel').forEach(sel => {
+          sel.addEventListener('change', () => {
+            state.directorSelections[sel.id] = sel.value;
+            const customInput = document.getElementById(`${sel.id}-custom`);
+            if (customInput) {
+              const isManual = sel.value === CUSTOM_VAL;
+              customInput.classList.toggle('hidden', !isManual);
+              if (isManual) customInput.focus();
+            }
+            saveState();
+            buildStructuredPrompt(true);
+          });
+        });
+        document.getElementById('btn-copy-prompt').addEventListener('click', () => {
+          copyText(document.getElementById('output-prompt-en').value.trim(), 'Prompt EN');
+        });
+        document.getElementById('btn-copy-json').addEventListener('click', () => {
+          copyText(JSON.stringify(buildPayload(), null, 2), 'JSON Payload');
+        });
+        document.getElementById('select-seed').addEventListener('change', e => {
+          state.seedSelection = e.target.value;
+          const customEl = document.getElementById('input-seed-custom');
+          const isManual = e.target.value === CUSTOM_VAL;
+          customEl.classList.toggle('hidden', !isManual);
+          if (isManual) customEl.focus();
+          updateSeedBadge();
+          saveState();
+          updateJsonPreview();
+        });
+        document.getElementById('input-seed-custom').addEventListener('input', e => {
+          state.seedCustom = e.target.value;
+          updateSeedBadge();
+          saveState();
+          updateJsonPreview();
+        });
+        document.getElementById('btn-seed-roll').addEventListener('click', () => {
+          const rolled = Math.floor(Math.random() * 999999) + 1;
+          pushSeedHistory(rolled);
+          const sel = document.getElementById('select-seed');
+          const customEl = document.getElementById('input-seed-custom');
+          sel.value = CUSTOM_VAL;
+          customEl.value = String(rolled);
+          customEl.classList.remove('hidden');
+          state.seedSelection = CUSTOM_VAL;
+          state.seedCustom = String(rolled);
+          updateSeedBadge();
+          saveState();
+          updateJsonPreview();
+          showToast(`Seed baru dibuat: ${rolled}`);
+        });
+        ['output-prompt-en', 'input-negative'].forEach(id => {
+          document.getElementById(id).addEventListener('input', updateJsonPreview);
+        });
+
+        document.getElementById('btn-submit-job').addEventListener('click', submitJob);
+
+        document.querySelectorAll('.job-filter-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.jobFilter = btn.dataset.filter;
+            renderJobs();
+          });
+        });
+
+        document.getElementById('jobs-list').addEventListener('click', e => {
+          const del = e.target.closest('[data-job-del]');
+          if (del) {
+            state.jobs = state.jobs.filter(j => j.id !== del.dataset.jobDel);
+            saveState();
+            renderJobs();
+            showToast('Job dihapus.');
+            return;
+          }
+          const detail = e.target.closest('[data-job-detail]');
+          if (detail) {
+            const job = state.jobs.find(j => j.id === detail.dataset.jobDetail);
+            if (!job) return;
+            modalPayloadText = JSON.stringify(job, null, 2);
+            document.getElementById('modal-json-body').textContent = modalPayloadText;
+            document.getElementById('modal-detail').classList.remove('hidden');
+          }
+        });
+
+        document.getElementById('btn-close-modal').addEventListener('click', () => document.getElementById('modal-detail').classList.add('hidden'));
+        document.getElementById('btn-modal-close2').addEventListener('click', () => document.getElementById('modal-detail').classList.add('hidden'));
+        document.getElementById('btn-modal-copy').addEventListener('click', () => copyText(modalPayloadText, 'JSON Job'));
+
+        document.getElementById('btn-export-jobs').addEventListener('click', () => {
+          const blob = new Blob([JSON.stringify(state.jobs, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `omnizhour-jobs-${Date.now()}.json`;
+          a.click();
+          URL.revokeObjectURL(url);
+          showToast('Riwayat jobs diekspor.');
+        });
+
+        document.getElementById('btn-clear-done').addEventListener('click', () => {
+          const before = state.jobs.length;
+          state.jobs = state.jobs.filter(j => j.status === 'processing');
+          saveState();
+          renderJobs();
+          showToast(`${before - state.jobs.length} job selesai dibersihkan.`);
+        });
+
+        document.getElementById('btn-save-settings').addEventListener('click', () => {
+          state.settings.googleProxyUrl = document.getElementById('cfg-google-proxy').value.trim();
+          state.settings.googleModel = document.getElementById('cfg-google-model').value.trim() || 'gemini-omni-1.2-flash';
+          state.settings.comfyUrl = document.getElementById('cfg-comfy-url').value.trim();
+          state.settings.wanVariant = document.getElementById('cfg-wan-variant').value;
+          state.settings.comfyToken = document.getElementById('cfg-comfy-token').value;
+          state.settings.comfyWorkflow = document.getElementById('cfg-comfy-workflow').value.trim();
+          state.settings.autoFallback = document.getElementById('cfg-auto-fallback').checked;
+          saveState();
+          updateJsonPreview();
+          updateSetupStatus();
+          showToast('Pengaturan tersimpan di penyimpanan lokal.');
+        });
+
+        document.getElementById('btn-reset-app').addEventListener('click', () => {
+          state = structuredClone(defaultState);
+          saveState();
+          loadSettingsToInputs();
+          document.querySelectorAll('.director-sel').forEach(sel => {
+            sel.selectedIndex = 0;
+            const ci = document.getElementById(`${sel.id}-custom`);
+            if (ci) { ci.value = ''; ci.classList.add('hidden'); }
+          });
+          initSeedControls();
+          renderStudioControls();
+          buildStructuredPrompt(true);
+          renderJobs();
+          renderTabs();
+          showToast('Data lokal di-reset ke bawaan.');
+        });
+
+        document.getElementById('btn-ping-google').addEventListener('click', () => {
+          pingEndpoint(document.getElementById('cfg-google-proxy').value.trim(), document.getElementById('ping-google-result'), 'Google Proxy');
+        });
+        document.querySelectorAll('[data-goto-settings]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.activeTab = 'settings';
+            saveState();
+            renderTabs();
+          });
+        });
+        const wPre = document.getElementById('preview-worker-code');
+        if (wPre) wPre.textContent = WORKER_TEMPLATE;
+        document.getElementById('btn-copy-worker').addEventListener('click', () => copyText(WORKER_TEMPLATE, 'Kode Worker'));
+        document.getElementById('btn-dl-worker').addEventListener('click', () => {
+          downloadTextFile('omniwan_gemini_proxy_worker.js', WORKER_TEMPLATE, 'application/javascript;charset=utf-8');
+          showToast('File omniwan_gemini_proxy_worker.js diunduh.');
+        });
+        document.getElementById('btn-copy-colab').addEventListener('click', () => copyText(COLAB_TEMPLATE, 'JSON Notebook Colab'));
+        document.getElementById('btn-dl-colab').addEventListener('click', () => {
+          downloadTextFile('omniwan_colab_wan22.ipynb', COLAB_TEMPLATE, 'application/x-ipynb+json;charset=utf-8');
+          showToast('File omniwan_colab_wan22.ipynb diunduh.');
+        });
+        document.getElementById('btn-ping-comfy').addEventListener('click', () => {
+          pingEndpoint(document.getElementById('cfg-comfy-url').value.trim(), document.getElementById('ping-comfy-result'), 'ComfyUI Tunnel');
+        });
+      }
+
+      // Init
+      loadSettingsToInputs();
+      renderTabs();
+      renderStudioControls();
+      renderJobs();
+      initDirectorManualInputs();
+      initSeedControls();
+      bindEvents();
+      buildStructuredPrompt(true);
+      updateSetupStatus();
+      startPollingSimulator();
+      if (window.lucide) lucide.createIcons();
+    })();
+  </script>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
+</script>
+</body>
+</html>
