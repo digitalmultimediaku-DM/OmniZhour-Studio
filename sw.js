@@ -1,4 +1,4 @@
-const CACHE_NAME = 'omnizhour-studio-v9';
+const CACHE_NAME = 'omnizhour-studio-v10';
 const ASSETS = ['./', './index.html', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', (event) => {

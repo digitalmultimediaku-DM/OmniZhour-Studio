@@ -102,8 +102,8 @@
         </div>
         <div class="min-w-0">
           <div class="flex items-baseline gap-1 sm:gap-1.5 min-w-0">
-            <h1 class="text-[11px] sm:text-sm font-bold tracking-tight whitespace-nowrap">OmniZhour-Studio</h1>
-            <span class="text-[7px] sm:text-[10px] font-medium text-slate-400 whitespace-nowrap">by Digital_Mediaku</span>
+            <h1 class="text-[13.75px] sm:text-[17.5px] font-bold tracking-tight whitespace-nowrap">OmniZhour-Studio</h1>
+            <span class="text-[7.7px] sm:text-[11px] font-medium text-slate-400 whitespace-nowrap">by Digital_Mediaku</span>
           </div>
           <p class="text-[8.5px] sm:text-[11px] text-slate-500 leading-none truncate mt-0.5">AI Video Agent • T2V / I2V / R2V</p>
         </div>
@@ -536,7 +536,10 @@
           <div>
             <div class="flex items-center justify-between mb-1">
               <label for="output-prompt-en" class="text-[11px] font-medium text-slate-300">Final Prompt Teknis (Bahasa Inggris — Siap Kirim API)</label>
-              <div class="flex gap-2">
+              <div class="flex items-center gap-2">
+                <button id="btn-ai-polish" type="button" class="text-[10px] px-2 py-0.5 rounded-md bg-violet-500/20 border border-violet-400/40 text-violet-200 hover:bg-violet-500/30 flex items-center gap-1 transition">
+                  <i data-lucide="sparkles" class="w-3 h-3"></i> Poles AI
+                </button>
                 <button id="btn-copy-prompt" class="text-[11px] text-sky-400 hover:text-sky-300 flex items-center gap-1">
                   <i data-lucide="copy" class="w-3 h-3"></i> Salin EN
                 </button>
@@ -545,6 +548,7 @@
                 </button>
               </div>
             </div>
+            <div id="ai-polish-status" class="hidden text-[10px] rounded-lg px-2.5 py-1 mb-1.5 border"></div>
             <textarea id="output-prompt-en" rows="4" placeholder="Klik 'Susun Prompt' atau ubah dropdown untuk menghasilkan prompt teknis bahasa Inggris..." class="w-full bg-midnight border border-borderline rounded-xl p-3 text-xs font-mono text-sky-100 leading-relaxed focus:outline-none focus:border-sky-400"></textarea>
           </div>
         </div>
@@ -687,6 +691,42 @@
         <div id="ping-google-result" class="hidden text-[11px] rounded-lg px-3 py-2"></div>
       </div>
 
+      <!-- Auto-Switch AI Prompt Pool (Admin & Tamu) -->
+      <div id="card-ai-prompt-pool" class="bg-surface border border-violet-500/30 rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-xs font-semibold flex items-center gap-1.5 text-violet-200">
+            <i data-lucide="sparkles" class="w-4 h-4 text-violet-400"></i>
+            Auto-Switch AI Prompt Gratis (Admin &amp; Tamu)
+          </h2>
+          <span class="text-[9px] px-1.5 py-0.5 rounded bg-violet-500/15 text-violet-200 border border-violet-400/30">Groq → OpenRouter → Gemini → Lokal</span>
+        </div>
+        <p class="text-[10px] text-slate-400 leading-relaxed">Dipakai oleh tombol <strong>Poles AI</strong> di tab Studio. Jika provider #1 terkena <strong>HTTP 429</strong> / limit, otomatis pindah ke cadangan berikutnya tanpa kehilangan prompt.</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="cfg-groq-key" class="block text-[11px] text-slate-300 mb-1">1. Groq API Key (gsk_... — Free)</label>
+            <input id="cfg-groq-key" type="password" autocomplete="off" placeholder="gsk_... (Primary tercepat)" class="w-full bg-card border border-borderline rounded-xl px-3 py-2 text-xs font-mono focus:outline-none focus:border-violet-400" />
+          </div>
+          <div>
+            <label for="cfg-groq-model" class="block text-[11px] text-slate-400 mb-1">Model Groq</label>
+            <input id="cfg-groq-model" type="text" value="openai/gpt-oss-120b" class="w-full bg-card border border-borderline rounded-xl px-3 py-2 text-xs font-mono focus:outline-none focus:border-violet-400" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="cfg-openrouter-key" class="block text-[11px] text-slate-300 mb-1">2. OpenRouter Key (sk-or-... — Free)</label>
+            <input id="cfg-openrouter-key" type="password" autocomplete="off" placeholder="sk-or-... (Fallback #2)" class="w-full bg-card border border-borderline rounded-xl px-3 py-2 text-xs font-mono focus:outline-none focus:border-violet-400" />
+          </div>
+          <div>
+            <label for="cfg-openrouter-model" class="block text-[11px] text-slate-400 mb-1">Model OpenRouter</label>
+            <input id="cfg-openrouter-model" type="text" value="openrouter/free" class="w-full bg-card border border-borderline rounded-xl px-3 py-2 text-xs font-mono focus:outline-none focus:border-violet-400" />
+          </div>
+        </div>
+        <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+          <input id="cfg-ai-autoswitch" type="checkbox" checked class="accent-violet-400 w-4 h-4 rounded" />
+          Otomatis pindah provider &amp; jatuh ke engine lokal offline jika semua limit
+        </label>
+      </div>
+
       <!-- Jalur B: Colab + Wan 2.2 -->
       <div class="bg-surface border border-borderline rounded-2xl p-4 space-y-3">
         <div class="flex items-center justify-between">
@@ -699,8 +739,12 @@
           </button>
         </div>
         <div>
-          <label for="cfg-comfy-url" class="block text-[11px] text-slate-400 mb-1">Cloudflare Tunnel URL (ganti tiap sesi Colab baru)</label>
-          <input id="cfg-comfy-url" type="url" placeholder="https://random-id.trycloudflare.com" class="w-full bg-card border border-borderline rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-sky-400" />
+          <label for="cfg-comfy-url" class="block text-[11px] text-slate-400 mb-1">Tunnel Utama #1 — Google Colab T4</label>
+          <input id="cfg-comfy-url" type="url" placeholder="https://colab-id.trycloudflare.com" class="w-full bg-card border border-borderline rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-sky-400" />
+        </div>
+        <div>
+          <label for="cfg-comfy-url-backup" class="block text-[11px] text-emerald-300/90 mb-1">Tunnel Cadangan #2 — Kaggle T4×2 (Auto-Switch jika #1 offline/limit)</label>
+          <input id="cfg-comfy-url-backup" type="url" placeholder="https://kaggle-id.trycloudflare.com" class="w-full bg-card border border-emerald-500/30 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-emerald-400" />
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
@@ -897,9 +941,15 @@
           googleProxyUrl: '',
           googleModel: 'gemini-omni-1.2-flash',
           comfyUrl: '',
+          comfyUrlBackup: '',
           wanVariant: 'wan22_5b',
           comfyToken: '',
           comfyWorkflow: '',
+          groqApiKey: '',
+          groqModel: 'openai/gpt-oss-120b',
+          openRouterApiKey: '',
+          openRouterModel: 'openrouter/free',
+          aiAutoSwitch: true,
           autoFallback: true
         },
         jobs: [
@@ -1555,10 +1605,23 @@
             ` : ''}
             ${job.note ? `
               <div class="text-[10px] leading-relaxed rounded-lg px-2.5 py-1.5 border ${
-                /error|gagal|fallback/i.test(job.note)
+                /error|gagal|fallback|auto-switch|limit/i.test(job.note)
                   ? 'bg-amber-500/10 border-amber-500/30 text-amber-200'
                   : (job.isLive ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-200' : 'bg-midnight/70 border-borderline text-slate-400')
               }">${escapeHtml(job.note)}</div>
+            ` : ''}
+            ${!job.videoUrl && (job.status === 'failed' || !job.isLive) ? `
+              <div class="flex flex-wrap gap-1.5 pt-0.5">
+                <button data-job-copy="${job.id}" type="button" class="flex-1 min-w-[110px] py-1.5 px-2 rounded-lg bg-sky-500/15 border border-sky-400/30 text-sky-200 hover:bg-sky-500/25 text-[10px] font-medium text-center transition">
+                  Salin Prompt EN
+                </button>
+                <a href="https://labs.google/fx/tools/flow" target="_blank" rel="noopener noreferrer" class="flex-1 min-w-[90px] py-1.5 px-2 rounded-lg bg-violet-500/15 border border-violet-400/30 text-violet-200 hover:bg-violet-500/25 text-[10px] font-medium text-center transition">
+                  Buka Flow
+                </a>
+                <a href="https://vids.google.com/" target="_blank" rel="noopener noreferrer" class="flex-1 min-w-[90px] py-1.5 px-2 rounded-lg bg-emerald-500/15 border border-emerald-400/30 text-emerald-200 hover:bg-emerald-500/25 text-[10px] font-medium text-center transition">
+                  Buka Vids
+                </a>
+              </div>
             ` : ''}
             <div class="flex items-center justify-between text-[10px] text-slate-400 pt-0.5">
               <span>${new Date(job.createdAt).toLocaleString('id-ID', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: 'short' })} • Ref: ${job.refCount}</span>
@@ -1622,8 +1685,8 @@
             } else {
               job.progress = Math.min(92, (job.progress || 15) + 8);
             }
-          } else if (job.provider === 'comfy_wan22' && job.remoteId && state.settings.comfyUrl) {
-            const base = state.settings.comfyUrl.replace(/\/+$/, '');
+          } else if (job.provider === 'comfy_wan22' && job.remoteId && (job.activeComfyBase || state.settings.comfyUrl)) {
+            const base = (job.activeComfyBase || state.settings.comfyUrl).replace(/\/+$/, '');
             const res = await fetch(`${base}/history/${encodeURIComponent(job.remoteId)}`);
             if (!res.ok) return;
             const hist = await res.json();
@@ -1783,44 +1846,63 @@
               job.note = `Live job dikirim (ID: ${job.remoteId || 'pending'}). Memantau progres...`;
             }
             showToast('Request LIVE terkirim ke Google API Proxy!');
-          } else if (state.provider === 'comfy_wan22' && (state.settings.comfyUrl || '').startsWith('https://')) {
-            const base = state.settings.comfyUrl.replace(/\/+$/, '');
-            // 1. Optional upload first reference image for I2V
-            let uploadedName = null;
-            if (state.refImages.length > 0) {
-              const r = state.refImages[0];
-              const blob = await (await fetch(r.dataUrl)).blob();
-              const fd = new FormData();
-              fd.append('image', blob, r.name || 'ref.jpg');
-              const upRes = await fetch(`${base}/upload/image`, { method: 'POST', body: fd });
-              if (!upRes.ok) throw new Error(`Upload gambar gagal (HTTP ${upRes.status})`);
-              const upJson = await upRes.json();
-              uploadedName = upJson.name;
-            }
+          } else if (state.provider === 'comfy_wan22' && ((state.settings.comfyUrl || '').startsWith('https://') || (state.settings.comfyUrlBackup || '').startsWith('https://'))) {
             if (!state.settings.comfyWorkflow) {
               throw new Error('Workflow JSON ComfyUI (API Format) belum diisi di tab Pengaturan.');
             }
-            const wf = JSON.parse(state.settings.comfyWorkflow);
-            // Patch common text/image nodes safely if found
-            Object.values(wf).forEach(node => {
-              if (node?.inputs && typeof node.inputs.text === 'string' && node.class_type?.includes('CLIPTextEncode')) {
-                node.inputs.text = finalPrompt;
+            const tunnels = [
+              { label: 'Tunnel #1 (Colab)', url: (state.settings.comfyUrl || '').trim().replace(/\/+$/, '') },
+              { label: 'Tunnel #2 (Kaggle)', url: (state.settings.comfyUrlBackup || '').trim().replace(/\/+$/, '') }
+            ].filter(t => t.url.startsWith('https://'));
+
+            let lastErr = null;
+            let sent = false;
+            const failoverLog = [];
+
+            for (const tun of tunnels) {
+              try {
+                let uploadedName = null;
+                if (state.refImages.length > 0) {
+                  const r = state.refImages[0];
+                  const blob = await (await fetch(r.dataUrl)).blob();
+                  const fd = new FormData();
+                  fd.append('image', blob, r.name || 'ref.jpg');
+                  const upRes = await fetch(`${tun.url}/upload/image`, { method: 'POST', body: fd });
+                  if (!upRes.ok) throw new Error(`Upload gambar HTTP ${upRes.status}`);
+                  const upJson = await upRes.json();
+                  uploadedName = upJson.name;
+                }
+                const wf = JSON.parse(state.settings.comfyWorkflow);
+                Object.values(wf).forEach(node => {
+                  if (node?.inputs && typeof node.inputs.text === 'string' && node.class_type?.includes('CLIPTextEncode')) {
+                    node.inputs.text = finalPrompt;
+                  }
+                  if (uploadedName && node?.inputs && 'image' in node.inputs && node.class_type === 'LoadImage') {
+                    node.inputs.image = uploadedName;
+                  }
+                });
+                const pRes = await fetch(`${tun.url}/prompt`, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ prompt: wf })
+                });
+                const pJson = await pRes.json();
+                if (!pRes.ok || !pJson.prompt_id) throw new Error(pJson.error?.message || `HTTP ${pRes.status} /prompt`);
+                job.isLive = true;
+                job.remoteId = pJson.prompt_id;
+                job.activeComfyBase = tun.url;
+                job.note = failoverLog.length
+                  ? `Auto-switch: ${failoverLog.join(' → ')} → ${tun.label} OK! (ID: ${pJson.prompt_id})`
+                  : `Live job antre di ${tun.label} (ID: ${pJson.prompt_id}).`;
+                showToast(failoverLog.length ? `Auto-switch sukses ke ${tun.label}!` : `LIVE terkirim ke ${tun.label}!`);
+                sent = true;
+                break;
+              } catch (tErr) {
+                lastErr = tErr;
+                failoverLog.push(`${tun.label} gagal (${tErr.message})`);
               }
-              if (uploadedName && node?.inputs && 'image' in node.inputs && node.class_type === 'LoadImage') {
-                node.inputs.image = uploadedName;
-              }
-            });
-            const pRes = await fetch(`${base}/prompt`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ prompt: wf })
-            });
-            const pJson = await pRes.json();
-            if (!pRes.ok || !pJson.prompt_id) throw new Error(pJson.error?.message || 'Gagal antre di ComfyUI /prompt');
-            job.isLive = true;
-            job.remoteId = pJson.prompt_id;
-            job.note = `Live job antre di ComfyUI (prompt_id: ${pJson.prompt_id}).`;
-            showToast('Request LIVE terkirim ke Colab Wan 2.2!');
+            }
+            if (!sent) throw new Error(failoverLog.join(' | ') || lastErr?.message || 'Semua tunnel offline.');
           } else {
             showToast(`Job ${job.id} masuk antrean SIMULASI (URL backend belum diisi).`);
           }
@@ -1855,9 +1937,15 @@
         updateRouteModeBadge();
         document.getElementById('cfg-google-model').value = state.settings.googleModel || 'gemini-omni-1.2-flash';
         document.getElementById('cfg-comfy-url').value = state.settings.comfyUrl || '';
+        document.getElementById('cfg-comfy-url-backup').value = state.settings.comfyUrlBackup || '';
         document.getElementById('cfg-wan-variant').value = state.settings.wanVariant || 'wan22_5b';
         document.getElementById('cfg-comfy-token').value = state.settings.comfyToken || '';
         document.getElementById('cfg-comfy-workflow').value = state.settings.comfyWorkflow || '';
+        document.getElementById('cfg-groq-key').value = state.settings.groqApiKey || '';
+        document.getElementById('cfg-groq-model').value = state.settings.groqModel || 'openai/gpt-oss-120b';
+        document.getElementById('cfg-openrouter-key').value = state.settings.openRouterApiKey || '';
+        document.getElementById('cfg-openrouter-model').value = state.settings.openRouterModel || 'openrouter/free';
+        document.getElementById('cfg-ai-autoswitch').checked = state.settings.aiAutoSwitch !== false;
         document.getElementById('cfg-auto-fallback').checked = Boolean(state.settings.autoFallback);
       }
 
@@ -2180,9 +2268,15 @@
           updateRouteModeBadge();
           state.settings.googleModel = document.getElementById('cfg-google-model').value.trim() || 'gemini-omni-1.2-flash';
           state.settings.comfyUrl = document.getElementById('cfg-comfy-url').value.trim();
+          state.settings.comfyUrlBackup = document.getElementById('cfg-comfy-url-backup').value.trim();
           state.settings.wanVariant = document.getElementById('cfg-wan-variant').value;
           state.settings.comfyToken = document.getElementById('cfg-comfy-token').value;
           state.settings.comfyWorkflow = document.getElementById('cfg-comfy-workflow').value.trim();
+          state.settings.groqApiKey = document.getElementById('cfg-groq-key').value.trim();
+          state.settings.groqModel = document.getElementById('cfg-groq-model').value.trim() || 'openai/gpt-oss-120b';
+          state.settings.openRouterApiKey = document.getElementById('cfg-openrouter-key').value.trim();
+          state.settings.openRouterModel = document.getElementById('cfg-openrouter-model').value.trim() || 'openrouter/free';
+          state.settings.aiAutoSwitch = document.getElementById('cfg-ai-autoswitch').checked;
           state.settings.autoFallback = document.getElementById('cfg-auto-fallback').checked;
           saveState();
           updateJsonPreview();
@@ -2226,9 +2320,15 @@
           state.settings.googleProxyUrl = document.getElementById('cfg-google-proxy').value.trim();
           state.settings.googleModel = document.getElementById('cfg-google-model').value.trim() || 'gemini-omni-1.2-flash';
           state.settings.comfyUrl = document.getElementById('cfg-comfy-url').value.trim();
+          state.settings.comfyUrlBackup = document.getElementById('cfg-comfy-url-backup').value.trim();
           state.settings.wanVariant = document.getElementById('cfg-wan-variant').value;
           state.settings.comfyToken = document.getElementById('cfg-comfy-token').value;
           state.settings.comfyWorkflow = document.getElementById('cfg-comfy-workflow').value.trim();
+          state.settings.groqApiKey = document.getElementById('cfg-groq-key').value.trim();
+          state.settings.groqModel = document.getElementById('cfg-groq-model').value.trim() || 'openai/gpt-oss-120b';
+          state.settings.openRouterApiKey = document.getElementById('cfg-openrouter-key').value.trim();
+          state.settings.openRouterModel = document.getElementById('cfg-openrouter-model').value.trim() || 'openrouter/free';
+          state.settings.aiAutoSwitch = document.getElementById('cfg-ai-autoswitch').checked;
           state.settings.autoFallback = document.getElementById('cfg-auto-fallback').checked;
           saveState();
           updateRouteModeBadge();
@@ -2242,7 +2342,130 @@
         document.getElementById('cfg-wan-variant').addEventListener('change', autoSaveSettings);
         document.getElementById('cfg-comfy-token').addEventListener('input', autoSaveSettings);
         document.getElementById('cfg-comfy-workflow').addEventListener('input', autoSaveSettings);
+        document.getElementById('cfg-comfy-url-backup').addEventListener('input', autoSaveSettings);
+        document.getElementById('cfg-groq-key').addEventListener('input', autoSaveSettings);
+        document.getElementById('cfg-groq-model').addEventListener('input', autoSaveSettings);
+        document.getElementById('cfg-openrouter-key').addEventListener('input', autoSaveSettings);
+        document.getElementById('cfg-openrouter-model').addEventListener('input', autoSaveSettings);
+        document.getElementById('cfg-ai-autoswitch').addEventListener('change', autoSaveSettings);
         document.getElementById('cfg-auto-fallback').addEventListener('change', autoSaveSettings);
+
+        // Copy Prompt EN button handler on job cards (Flow/Vids export)
+        document.getElementById('jobs-list').addEventListener('click', (e) => {
+          const copyBtn = e.target.closest('[data-job-copy]');
+          if (copyBtn) {
+            const j = state.jobs.find(x => x.id === copyBtn.dataset.jobCopy);
+            if (j) copyText(j.promptEn || '', 'Prompt EN');
+          }
+        });
+
+        // Auto-Switch AI Prompt Polish (Groq -> OpenRouter -> Gemini Text -> Local)
+        const btnPolish = document.getElementById('btn-ai-polish');
+        if (btnPolish) {
+          btnPolish.addEventListener('click', async () => {
+            const promptEl = document.getElementById('output-prompt-en');
+            const statusEl = document.getElementById('ai-polish-status');
+            const raw = (promptEl.value || '').trim();
+            if (!raw) {
+              showToast('Susun atau tulis prompt dulu sebelum klik Poles AI.', true);
+              return;
+            }
+            const setStatus = (msg, ok = true) => {
+              statusEl.classList.remove('hidden');
+              statusEl.className = 'text-[10px] rounded-lg px-2.5 py-1 mb-1.5 border ' + (ok
+                ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-200'
+                : 'bg-amber-500/10 border-amber-500/30 text-amber-200');
+              statusEl.textContent = msg;
+            };
+
+            btnPolish.disabled = true;
+            btnPolish.innerHTML = 'Memproses...';
+            const sysMsg = 'You are an expert AI video prompt director. Refine and tighten the user prompt into one crisp, cinematic English video generation prompt preserving exact subject details, camera, lighting, atmosphere, and seed intent. Output ONLY the final prompt text with no quotes or explanation.';
+            const logs = [];
+            let resultText = null;
+            const tryOrder = [];
+            if (state.settings.groqApiKey) tryOrder.push('groq');
+            if (state.settings.openRouterApiKey) tryOrder.push('openrouter');
+            if (state.settings.googleApiKey) tryOrder.push('gemini_text');
+
+            for (const prov of tryOrder) {
+              try {
+                if (prov === 'groq') {
+                  const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${state.settings.groqApiKey}` },
+                    body: JSON.stringify({
+                      model: state.settings.groqModel || 'openai/gpt-oss-120b',
+                      messages: [{ role: 'system', content: sysMsg }, { role: 'user', content: raw }],
+                      temperature: 0.4, max_tokens: 320
+                    })
+                  });
+                  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                  const d = await res.json();
+                  resultText = d.choices?.[0]?.message?.content?.trim();
+                  if (!resultText) throw new Error('respons kosong');
+                  setStatus(logs.length ? `Auto-switch: ${logs.join(' → ')} → Groq OK` : 'Poles AI selesai via Groq Free.', true);
+                  break;
+                }
+                if (prov === 'openrouter') {
+                  const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${state.settings.openRouterApiKey}` },
+                    body: JSON.stringify({
+                      model: state.settings.openRouterModel || 'openrouter/free',
+                      messages: [{ role: 'system', content: sysMsg }, { role: 'user', content: raw }],
+                      temperature: 0.4, max_tokens: 320
+                    })
+                  });
+                  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                  const d = await res.json();
+                  resultText = d.choices?.[0]?.message?.content?.trim();
+                  if (!resultText) throw new Error('respons kosong');
+                  setStatus(logs.length ? `Auto-switch: ${logs.join(' → ')} → OpenRouter OK` : 'Poles AI selesai via OpenRouter Free.', true);
+                  break;
+                }
+                if (prov === 'gemini_text') {
+                  const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': state.settings.googleApiKey },
+                    body: JSON.stringify({
+                      contents: [{ parts: [{ text: `${sysMsg}\n\nPrompt:\n${raw}` }] }]
+                    })
+                  });
+                  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                  const d = await res.json();
+                  resultText = d.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+                  if (!resultText) throw new Error('respons kosong');
+                  setStatus(logs.length ? `Auto-switch: ${logs.join(' → ')} → Gemini Teks OK` : 'Poles AI selesai via Gemini Teks.', true);
+                  break;
+                }
+              } catch (err) {
+                logs.push(`${prov} ${err.message}`);
+                if (!state.settings.aiAutoSwitch) break;
+              }
+            }
+
+            if (resultText) {
+              promptEl.value = resultText.replace(/^["']|["']$/g, '').trim();
+              updateJsonPreview();
+              showToast('Prompt berhasil dipoles AI!');
+            } else {
+              // Offline Rule-Based Local Enhancer
+              const cleaned = raw.replace(/\s+/g, ' ').replace(/,+/g, ', ').replace(/\.\s*,/g, ', ').trim();
+              promptEl.value = /natural motion|cinematic/i.test(cleaned)
+                ? cleaned
+                : `${cleaned}, smooth natural motion, stable temporal consistency, crisp cinematic detail`;
+              updateJsonPreview();
+              setStatus(logs.length
+                ? `Auto-switch: ${logs.join(' → ')} → Engine Lokal Offline (tanpa kuota).`
+                : 'Engine Lokal Offline dipakai (isi Groq / OpenRouter Key di Pengaturan untuk poles AI cloud).', false);
+              showToast('Prompt dirapikan via Engine Lokal Offline.');
+            }
+            btnPolish.disabled = false;
+            btnPolish.innerHTML = '<i data-lucide="sparkles" class="w-3 h-3"></i> Poles AI';
+            if (window.lucide) lucide.createIcons();
+          });
+        }
         document.querySelectorAll('[data-goto-settings]').forEach(btn => {
           btn.addEventListener('click', () => {
             state.activeTab = 'settings';
