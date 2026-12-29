@@ -87,7 +87,7 @@
         Masuk sebagai Tamu
       </button>
       <p class="text-[10px] text-slate-500 text-center leading-relaxed">
-        Mode Tamu hanya menjalankan antrean <strong>SIMULASI</strong>. Mode <strong>★ Admin</strong> mengaktifkan render <strong>LIVE</strong>.
+        Mode <strong>Tamu</strong> bisa render <strong>LIVE</strong> dengan API Key sendiri (tersimpan lokal di HP), atau <strong>SIMULASI</strong> tanpa key. Proxy &amp; Colab khusus <strong>★ Admin</strong>.
       </p>
     </div>
   </div>
@@ -661,8 +661,24 @@
           </button>
         </div>
         <div>
-          <label for="cfg-google-proxy" class="block text-[11px] text-slate-400 mb-1">URL Proxy HTTPS (Cloudflare Worker / Vercel / Apps Script)</label>
-          <input id="cfg-google-proxy" type="url" placeholder="https://omni-proxy.username.workers.dev" class="w-full bg-card border border-borderline rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-sky-400" />
+          <div class="flex items-center justify-between mb-1">
+            <label for="cfg-google-apikey" class="text-[11px] text-emerald-300 font-medium">Gemini API Key Lokal — Direct BYOK (Opsional)</label>
+            <span id="cfg-route-mode-badge" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-700/60 text-slate-300">Auto: Proxy HTTPS</span>
+          </div>
+          <div class="flex gap-1.5">
+            <input id="cfg-google-apikey" type="password" autocomplete="off" placeholder="AIza... (hanya tersimpan di HP ini, tidak ke GitHub)" class="flex-1 min-w-0 bg-card border border-emerald-500/30 rounded-xl px-3 py-2 text-xs font-mono focus:outline-none focus:border-emerald-400" />
+            <button id="btn-toggle-apikey" type="button" class="px-2.5 py-2 rounded-xl bg-card border border-borderline text-slate-300 hover:border-sky-400 text-[11px]" title="Tampilkan / Sembunyikan API Key">
+              <i data-lucide="eye" class="w-4 h-4"></i>
+            </button>
+            <button id="btn-clear-apikey" type="button" class="px-2.5 py-2 rounded-xl bg-card border border-rose-500/30 text-rose-400 hover:bg-rose-500/10 text-[11px]" title="Hapus API Key dari HP ini">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </div>
+          <p class="text-[10px] text-slate-500 mt-1">Tersimpan hanya di <strong>localStorage</strong> perangkat ini (tidak ke GitHub). <strong>Tamu</strong> dapat mengisi API Key sendiri untuk render <strong>LIVE</strong> langsung; jalur <strong>Proxy HTTPS &amp; Colab</strong> tetap khusus <strong>★ Admin</strong>.</p>
+        </div>
+        <div>
+          <label for="cfg-google-proxy" class="block text-[11px] text-slate-400 mb-1">URL Proxy HTTPS (Vercel / Cloudflare Worker)</label>
+          <input id="cfg-google-proxy" type="url" placeholder="https://omnizhour-proxy.vercel.app" class="w-full bg-card border border-borderline rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-sky-400" />
         </div>
         <div>
           <label for="cfg-google-model" class="block text-[11px] text-slate-400 mb-1">Model ID</label>
@@ -877,6 +893,7 @@
         seedCustom: '',
         seedHistory: [206501],
         settings: {
+          googleApiKey: '',
           googleProxyUrl: '',
           googleModel: 'gemini-omni-1.2-flash',
           comfyUrl: '',
@@ -1187,9 +1204,14 @@
         }
         const submitBtn = document.getElementById('btn-submit-job');
         if (submitBtn) {
-          submitBtn.innerHTML = state.authRole === 'admin'
-            ? '<i data-lucide="send" class="w-4 h-4"></i> Kirim ke Antrean Render (LIVE / Fallback)'
-            : '<i data-lucide="play-circle" class="w-4 h-4"></i> Kirim ke Antrean Render (Mode Tamu: Simulasi)';
+          const guestHasOwnKey = state.authRole === 'guest' && Boolean((state.settings.googleApiKey || '').trim()) && state.provider === 'gemini_omni';
+          if (state.authRole === 'admin') {
+            submitBtn.innerHTML = '<i data-lucide="send" class="w-4 h-4"></i> Kirim ke Antrean Render (LIVE / Fallback)';
+          } else if (guestHasOwnKey) {
+            submitBtn.innerHTML = '<i data-lucide="key-round" class="w-4 h-4"></i> Kirim LIVE (API Key Tamu)';
+          } else {
+            submitBtn.innerHTML = '<i data-lucide="play-circle" class="w-4 h-4"></i> Kirim ke Antrean Render (Mode Tamu: Simulasi)';
+          }
           if (window.lucide) lucide.createIcons();
         }
       }
@@ -1211,8 +1233,10 @@
         const sg = document.getElementById('setup-status-google');
         const sc = document.getElementById('setup-status-comfy');
         if (sg) {
-          const ok = (state.settings.googleProxyUrl || '').startsWith('https://');
-          sg.textContent = ok ? 'URL Proxy tersimpan' : 'Belum dikonfigurasi';
+          const hasKey = Boolean((state.settings.googleApiKey || '').trim());
+          const okProxy = (state.settings.googleProxyUrl || '').startsWith('https://');
+          const ok = hasKey || okProxy;
+          sg.textContent = hasKey ? 'Aktif: Direct API Key (HP lokal)' : (okProxy ? 'Aktif: URL Proxy HTTPS' : 'Belum dikonfigurasi');
           sg.className = 'text-[10px] ' + (ok ? 'text-emerald-400' : 'text-slate-400');
         }
         if (sc) {
@@ -1492,7 +1516,25 @@
 
       async function pollLiveJob(job) {
         try {
-          if (job.provider === 'gemini_omni' && job.remoteId && state.settings.googleProxyUrl) {
+          if (job.provider === 'gemini_omni' && job.remoteId && job.routeMode === 'direct' && state.settings.googleApiKey) {
+            const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/interactions/${encodeURIComponent(job.remoteId)}`, {
+              method: 'GET',
+              headers: { 'x-goog-api-key': state.settings.googleApiKey }
+            });
+            if (!res.ok) return;
+            const data = await res.json();
+            if (data.status === 'completed' || data.status === 'succeeded') {
+              job.status = 'completed';
+              job.progress = 100;
+              job.videoUrl = extractVideoUrlFromGemini(data);
+              job.note = job.videoUrl ? 'Live render selesai (Direct Key). Ketuk Unduh MP4.' : 'Selesai tanpa URI video — cek Detail JSON.';
+            } else if (data.status === 'failed' || data.error) {
+              job.status = 'failed';
+              job.note = data.error?.message || 'Generasi gagal di server Google.';
+            } else {
+              job.progress = Math.min(92, (job.progress || 15) + 8);
+            }
+          } else if (job.provider === 'gemini_omni' && job.remoteId && state.settings.googleProxyUrl) {
             const base = state.settings.googleProxyUrl.replace(/\/+$/, '');
             const headers = {};
             if (state.settings.comfyToken) headers['X-OmniWan-Token'] = state.settings.comfyToken;
@@ -1599,10 +1641,52 @@
         };
 
         try {
-          if (state.authRole !== 'admin') {
+          const hasOwnKey = Boolean((state.settings.googleApiKey || '').trim());
+          if (state.authRole !== 'admin' && !(state.provider === 'gemini_omni' && hasOwnKey)) {
             job.isLive = false;
-            job.note = 'Mode Tamu: dijalankan sebagai SIMULASI (login ★ Admin untuk render LIVE).';
+            job.note = state.provider === 'gemini_omni'
+              ? 'Mode Tamu tanpa API Key: dijalankan sebagai SIMULASI (isi API Key sendiri di Pengaturan untuk LIVE).'
+              : 'Mode Tamu: Proxy HTTPS & Colab Tunnel khusus ★ Admin. Job dijalankan sebagai SIMULASI.';
             showToast('Mode Tamu: job masuk antrean SIMULASI.');
+          } else if (state.provider === 'gemini_omni' && hasOwnKey) {
+            const model = state.settings.googleModel || 'gemini-omni-1.2-flash';
+            const parts = [{ type: 'text', text: finalPrompt }];
+            state.refImages.slice(0, 6).forEach(r => {
+              if (r?.dataUrl && r.dataUrl.includes(',')) {
+                const [meta, b64] = r.dataUrl.split(',');
+                const m = meta.match(/data:([^;]+);/);
+                parts.push({ type: 'image', mime_type: m ? m[1] : 'image/jpeg', data: b64 });
+              }
+            });
+            const directBody = {
+              model,
+              input: parts.length === 1 ? finalPrompt : parts,
+              response_format: {
+                type: 'video',
+                aspect_ratio: state.aspectRatio === '16:9' ? '16:9' : '9:16',
+                resolution: ['360p', '720p', '1080p', '4k'].includes(state.resolution) ? state.resolution : '720p'
+              }
+            };
+            const res = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'x-goog-api-key': state.settings.googleApiKey.trim() },
+              body: JSON.stringify(directBody)
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error?.message || `HTTP ${res.status}`);
+            job.isLive = true;
+            job.routeMode = 'direct';
+            job.remoteId = data.id || null;
+            const immediateUrl = extractVideoUrlFromGemini(data);
+            if (immediateUrl || data.status === 'completed') {
+              job.status = 'completed';
+              job.progress = 100;
+              job.videoUrl = immediateUrl;
+              job.note = 'Live render selesai (Direct Key).';
+            } else {
+              job.note = `Live job Direct Key dikirim (ID: ${job.remoteId || 'pending'}). Memantau progres...`;
+            }
+            showToast('Request LIVE terkirim langsung via Direct API Key!');
           } else if (state.provider === 'gemini_omni' && (state.settings.googleProxyUrl || '').startsWith('https://')) {
             const base = state.settings.googleProxyUrl.replace(/\/+$/, '');
             const headers = { 'Content-Type': 'application/json' };
@@ -1696,13 +1780,63 @@
       }
 
       function loadSettingsToInputs() {
+        document.getElementById('cfg-google-apikey').value = state.settings.googleApiKey || '';
         document.getElementById('cfg-google-proxy').value = state.settings.googleProxyUrl || '';
+        updateRouteModeBadge();
         document.getElementById('cfg-google-model').value = state.settings.googleModel || 'gemini-omni-1.2-flash';
         document.getElementById('cfg-comfy-url').value = state.settings.comfyUrl || '';
         document.getElementById('cfg-wan-variant').value = state.settings.wanVariant || 'wan22_5b';
         document.getElementById('cfg-comfy-token').value = state.settings.comfyToken || '';
         document.getElementById('cfg-comfy-workflow').value = state.settings.comfyWorkflow || '';
         document.getElementById('cfg-auto-fallback').checked = Boolean(state.settings.autoFallback);
+      }
+
+      function updateRouteModeBadge() {
+        const b = document.getElementById('cfg-route-mode-badge');
+        if (!b) return;
+        const hasKey = Boolean((document.getElementById('cfg-google-apikey')?.value || state.settings.googleApiKey || '').trim());
+        const hasProxy = (document.getElementById('cfg-google-proxy')?.value || state.settings.googleProxyUrl || '').trim().startsWith('https://');
+        if (hasKey) {
+          b.textContent = 'Auto: Direct Key (BYOK)';
+          b.className = 'text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+        } else if (hasProxy) {
+          b.textContent = 'Auto: Proxy HTTPS';
+          b.className = 'text-[10px] px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30';
+        } else {
+          b.textContent = 'Auto: Simulasi';
+          b.className = 'text-[10px] px-1.5 py-0.5 rounded bg-slate-700/60 text-slate-300';
+        }
+      }
+
+      async function pingGoogleAuto() {
+        const resultEl = document.getElementById('ping-google-result');
+        const key = document.getElementById('cfg-google-apikey').value.trim();
+        const model = document.getElementById('cfg-google-model').value.trim() || 'gemini-omni-1.2-flash';
+        const proxyUrl = document.getElementById('cfg-google-proxy').value.trim();
+        resultEl.classList.remove('hidden');
+
+        if (key) {
+          resultEl.className = 'text-[11px] rounded-lg px-3 py-2 bg-sky-500/15 text-sky-200 border border-sky-500/30';
+          resultEl.textContent = `Menguji Direct API Key ke model ${model}...`;
+          try {
+            const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}`, {
+              method: 'GET',
+              headers: { 'x-goog-api-key': key }
+            });
+            if (res.ok) {
+              resultEl.className = 'text-[11px] rounded-lg px-3 py-2 bg-emerald-500/15 text-emerald-200 border border-emerald-500/30';
+              resultEl.textContent = `Direct API Key VALID (HTTP ${res.status}). Siap render LIVE di HP ini!`;
+            } else {
+              resultEl.className = 'text-[11px] rounded-lg px-3 py-2 bg-rose-500/15 text-rose-200 border border-rose-500/30';
+              resultEl.textContent = `API Key ditolak atau model tidak ditemukan (HTTP ${res.status}).`;
+            }
+          } catch (err) {
+            resultEl.className = 'text-[11px] rounded-lg px-3 py-2 bg-rose-500/15 text-rose-200 border border-rose-500/30';
+            resultEl.textContent = `Gagal menghubungi Google API (${err.message}).`;
+          }
+          return;
+        }
+        return pingEndpoint(proxyUrl, resultEl, 'Google Proxy (Vercel / Worker)');
       }
 
       async function pingEndpoint(url, resultEl, label) {
@@ -1802,6 +1936,7 @@
           state.provider = e.target.value;
           saveState();
           renderStudioControls();
+          renderAuthUI();
         });
 
         document.getElementById('select-res').addEventListener('change', e => {
@@ -1970,7 +2105,9 @@
         });
 
         document.getElementById('btn-save-settings').addEventListener('click', () => {
+          state.settings.googleApiKey = document.getElementById('cfg-google-apikey').value.trim();
           state.settings.googleProxyUrl = document.getElementById('cfg-google-proxy').value.trim();
+          updateRouteModeBadge();
           state.settings.googleModel = document.getElementById('cfg-google-model').value.trim() || 'gemini-omni-1.2-flash';
           state.settings.comfyUrl = document.getElementById('cfg-comfy-url').value.trim();
           state.settings.wanVariant = document.getElementById('cfg-wan-variant').value;
@@ -2000,9 +2137,26 @@
           showToast('Data lokal di-reset ke bawaan.');
         });
 
-        document.getElementById('btn-ping-google').addEventListener('click', () => {
-          pingEndpoint(document.getElementById('cfg-google-proxy').value.trim(), document.getElementById('ping-google-result'), 'Google Proxy');
+        document.getElementById('btn-ping-google').addEventListener('click', pingGoogleAuto);
+        document.getElementById('btn-toggle-apikey').addEventListener('click', () => {
+          const inp = document.getElementById('cfg-google-apikey');
+          inp.type = inp.type === 'password' ? 'text' : 'password';
         });
+        document.getElementById('btn-clear-apikey').addEventListener('click', () => {
+          document.getElementById('cfg-google-apikey').value = '';
+          state.settings.googleApiKey = '';
+          saveState();
+          updateRouteModeBadge();
+          updateSetupStatus();
+          renderAuthUI();
+          showToast('API Key dihapus dari perangkat ini.');
+        });
+        document.getElementById('cfg-google-apikey').addEventListener('input', () => {
+          state.settings.googleApiKey = document.getElementById('cfg-google-apikey').value.trim();
+          updateRouteModeBadge();
+          renderAuthUI();
+        });
+        document.getElementById('cfg-google-proxy').addEventListener('input', updateRouteModeBadge);
         document.querySelectorAll('[data-goto-settings]').forEach(btn => {
           btn.addEventListener('click', () => {
             state.activeTab = 'settings';
