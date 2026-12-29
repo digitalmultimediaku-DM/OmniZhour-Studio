@@ -229,7 +229,7 @@
           <div>
             <h2 class="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
               <i data-lucide="image-plus" class="w-4 h-4 text-sky-400"></i>
-              Gambar Referensi <span id="ref-count-badge" class="text-[11px] font-normal text-slate-400">(0/6)</span>
+              Gambar Referensi <span id="ref-count-badge" class="text-[11px] font-normal text-slate-400">(0/6)</span> <span id="ref-storage-badge" class="text-[9px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-medium">IndexedDB</span>
             </h2>
             <p class="text-[11px] text-slate-400">Otomatis dikompres sisi klien (maks. 1024px JPEG 80%) agar hemat kuota HP.</p>
           </div>
@@ -949,13 +949,69 @@
         }
       }
 
+      const IDB_NAME = 'omnizhour_media_db';
+      const IDB_STORE = 'refs';
+
+      function openMediaDB() {
+        return new Promise((resolve, reject) => {
+          if (!window.indexedDB) return reject(new Error('IndexedDB tidak tersedia'));
+          const req = indexedDB.open(IDB_NAME, 1);
+          req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains(IDB_STORE)) {
+              db.createObjectStore(IDB_STORE, { keyPath: 'id' });
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function saveRefsToIDB(refs) {
+        try {
+          const db = await openMediaDB();
+          await new Promise((resolve, reject) => {
+            const tx = db.transaction(IDB_STORE, 'readwrite');
+            const store = tx.objectStore(IDB_STORE);
+            store.clear();
+            refs.slice(0, 6).forEach(r => store.put(r));
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+          });
+          db.close();
+          const b = document.getElementById('ref-storage-badge');
+          if (b) b.textContent = 'IndexedDB ✓';
+        } catch (e) {
+          const b = document.getElementById('ref-storage-badge');
+          if (b) b.textContent = 'Memori';
+        }
+      }
+
+      async function loadRefsFromIDB() {
+        try {
+          const db = await openMediaDB();
+          const rows = await new Promise((resolve, reject) => {
+            const tx = db.transaction(IDB_STORE, 'readonly');
+            const req = tx.objectStore(IDB_STORE).getAll();
+            req.onsuccess = () => resolve(req.result || []);
+            req.onerror = () => reject(req.error);
+          });
+          db.close();
+          return Array.isArray(rows) ? rows : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
       function saveState() {
         try {
-          const toSave = { ...state, refImages: state.refImages.slice(0, 6) };
+          // Keep localStorage lightweight (<100KB); store heavy base64 images in IndexedDB
+          const toSave = { ...state, refImages: [] };
           localStorage.setItem(STORAGE_KEY, JSON.stringify(toSave));
         } catch (e) {
-          // Quota exceeded or sandboxed localStorage: continue in memory
+          // Sandboxed or full localStorage: continue in memory
         }
+        saveRefsToIDB(state.refImages);
       }
 
       function showToast(msg, isError = false) {
@@ -2191,6 +2247,18 @@
       bindEvents();
       buildStructuredPrompt(true);
       updateSetupStatus();
+      (async () => {
+        const idbRefs = await loadRefsFromIDB();
+        if (idbRefs.length > 0) {
+          state.refImages = idbRefs.slice(0, 6);
+          renderStudioControls();
+          buildStructuredPrompt(true);
+        } else if (state.refImages && state.refImages.length > 0) {
+          // Auto-migrate any v7 images from localStorage into IndexedDB
+          await saveRefsToIDB(state.refImages);
+          saveState();
+        }
+      })();
       startPollingSimulator();
       if (window.lucide) lucide.createIcons();
     })();
