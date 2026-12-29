@@ -2,7 +2,7 @@
 <html lang="id" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=5.0, user-scalable=yes" />
   <meta name="theme-color" content="#0B1120" />
   <title>OmniZhour-Studio — AI Video Agent PWA</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
@@ -61,7 +61,8 @@
         </div>
         <div>
           <h1 class="text-lg font-bold tracking-tight">OmniZhour-Studio</h1>
-          <p class="text-xs text-slate-400 mt-0.5">AI Video Agent • T2V / I2V / R2V</p>
+          <p class="text-[11px] font-medium text-slate-400 tracking-wide mt-0.5">by Digital_Mediaku Production</p>
+          <p class="text-[11px] text-slate-500 mt-1">AI Video Agent • T2V / I2V / R2V</p>
         </div>
       </div>
 
@@ -94,14 +95,17 @@
 
   <!-- Top Header -->
   <header class="sticky top-0 z-30 glass border-b border-borderline">
-    <div class="max-w-4xl mx-auto px-4 h-14 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-sky-400 to-indigo-600 flex items-center justify-center shrink-0 shadow-lg shadow-sky-500/20">
-          <i data-lucide="clapperboard" class="w-4 h-4 text-white"></i>
+    <div class="max-w-4xl mx-auto px-2.5 sm:px-4 h-14 flex items-center justify-between gap-1.5 sm:gap-3">
+      <div class="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
+        <div class="w-6 h-6 sm:w-8 sm:h-8 rounded-md sm:rounded-lg bg-gradient-to-br from-sky-400 to-indigo-600 flex items-center justify-center shrink-0 shadow-lg shadow-sky-500/20">
+          <i data-lucide="clapperboard" class="w-3 h-3 sm:w-4 sm:h-4 text-white"></i>
         </div>
         <div class="min-w-0">
-          <h1 class="text-sm font-bold tracking-tight truncate">OmniZhour-Studio</h1>
-          <p class="text-[11px] text-slate-400 leading-none truncate">AI Video Agent • T2V / I2V / R2V</p>
+          <div class="flex items-baseline gap-1 sm:gap-1.5 min-w-0">
+            <h1 class="text-[11px] sm:text-sm font-bold tracking-tight whitespace-nowrap">OmniZhour-Studio</h1>
+            <span class="text-[7px] sm:text-[10px] font-medium text-slate-400 whitespace-nowrap">by Digital_Mediaku</span>
+          </div>
+          <p class="text-[8.5px] sm:text-[11px] text-slate-500 leading-none truncate mt-0.5">AI Video Agent • T2V / I2V / R2V</p>
         </div>
       </div>
 
@@ -1175,10 +1179,10 @@
         if (badge) {
           if (state.authRole === 'admin') {
             badge.textContent = '★ Admin';
-            badge.className = 'text-[10px] font-semibold px-2 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/40';
+            badge.className = 'text-[9px] sm:text-[10px] font-semibold px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/40 whitespace-nowrap shrink-0';
           } else {
             badge.textContent = 'Tamu';
-            badge.className = 'text-[10px] font-semibold px-2 py-1 rounded-full bg-slate-700/50 text-slate-300 border border-borderline';
+            badge.className = 'text-[9px] sm:text-[10px] font-semibold px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-full bg-slate-700/50 text-slate-300 border border-borderline whitespace-nowrap shrink-0';
           }
         }
         const submitBtn = document.getElementById('btn-submit-job');
