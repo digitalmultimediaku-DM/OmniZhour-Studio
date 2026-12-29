@@ -1545,10 +1545,24 @@
                 <div class="h-full bg-sky-400 pulse-bar transition-all duration-300" style="width:${job.progress}%"></div>
               </div>
             ` : ''}
+            ${job.videoUrl ? `
+              <div class="rounded-xl overflow-hidden border border-emerald-500/30 bg-black space-y-2 p-2">
+                <video src="${job.videoUrl}" controls playsinline class="w-full max-h-64 rounded-lg bg-black"></video>
+                <a href="${job.videoUrl}" target="_blank" rel="noopener noreferrer" download="${job.id}.mp4" class="w-full py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-[11px] flex items-center justify-center gap-1.5 transition">
+                  Unduh Video MP4
+                </a>
+              </div>
+            ` : ''}
+            ${job.note ? `
+              <div class="text-[10px] leading-relaxed rounded-lg px-2.5 py-1.5 border ${
+                /error|gagal|fallback/i.test(job.note)
+                  ? 'bg-amber-500/10 border-amber-500/30 text-amber-200'
+                  : (job.isLive ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-200' : 'bg-midnight/70 border-borderline text-slate-400')
+              }">${escapeHtml(job.note)}</div>
+            ` : ''}
             <div class="flex items-center justify-between text-[10px] text-slate-400 pt-0.5">
               <span>${new Date(job.createdAt).toLocaleString('id-ID', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: 'short' })} • Ref: ${job.refCount}</span>
               <div class="flex items-center gap-2">
-                ${job.videoUrl ? `<a href="${job.videoUrl}" target="_blank" rel="noopener noreferrer" download="${job.id}.mp4" class="text-emerald-400 hover:text-emerald-300 font-semibold">Unduh MP4</a>` : ''}
                 <button data-job-detail="${job.id}" class="text-sky-400 hover:text-sky-300 font-medium">Lihat JSON</button>
               </div>
             </div>
@@ -2207,12 +2221,28 @@
           renderAuthUI();
           showToast('API Key dihapus dari perangkat ini.');
         });
-        document.getElementById('cfg-google-apikey').addEventListener('input', () => {
+        const autoSaveSettings = () => {
           state.settings.googleApiKey = document.getElementById('cfg-google-apikey').value.trim();
+          state.settings.googleProxyUrl = document.getElementById('cfg-google-proxy').value.trim();
+          state.settings.googleModel = document.getElementById('cfg-google-model').value.trim() || 'gemini-omni-1.2-flash';
+          state.settings.comfyUrl = document.getElementById('cfg-comfy-url').value.trim();
+          state.settings.wanVariant = document.getElementById('cfg-wan-variant').value;
+          state.settings.comfyToken = document.getElementById('cfg-comfy-token').value;
+          state.settings.comfyWorkflow = document.getElementById('cfg-comfy-workflow').value.trim();
+          state.settings.autoFallback = document.getElementById('cfg-auto-fallback').checked;
+          saveState();
           updateRouteModeBadge();
+          updateSetupStatus();
           renderAuthUI();
-        });
-        document.getElementById('cfg-google-proxy').addEventListener('input', updateRouteModeBadge);
+        };
+        document.getElementById('cfg-google-apikey').addEventListener('input', autoSaveSettings);
+        document.getElementById('cfg-google-proxy').addEventListener('input', autoSaveSettings);
+        document.getElementById('cfg-google-model').addEventListener('input', autoSaveSettings);
+        document.getElementById('cfg-comfy-url').addEventListener('input', autoSaveSettings);
+        document.getElementById('cfg-wan-variant').addEventListener('change', autoSaveSettings);
+        document.getElementById('cfg-comfy-token').addEventListener('input', autoSaveSettings);
+        document.getElementById('cfg-comfy-workflow').addEventListener('input', autoSaveSettings);
+        document.getElementById('cfg-auto-fallback').addEventListener('change', autoSaveSettings);
         document.querySelectorAll('[data-goto-settings]').forEach(btn => {
           btn.addEventListener('click', () => {
             state.activeTab = 'settings';
